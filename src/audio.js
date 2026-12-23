@@ -3,7 +3,7 @@
 const BGM_SRC = 'public/assets/audio/bgm.mp3';
 const SETTINGS_KEY = 'nyokoban.settings.v1';
 // Mix: music stays in the background, effects sit clearly on top of it.
-const BGM_VOLUME = 0.16;
+const BGM_VOLUME = 0.104; // 0.16 lowered by 35% (owner request)
 const SFX_VOLUME = 2.2; // master gain for synthesised effects (a compressor keeps peaks clean)
 
 export class AudioManager {

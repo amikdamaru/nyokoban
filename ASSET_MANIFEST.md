@@ -45,7 +45,7 @@ To regenerate the PNGs from `reference/`, run `npm run assets` (script: `tools/p
 
 | File / source | Purpose | Notes |
 |---|---|---|
-| `public/assets/audio/bgm.mp3` | Looping background music (volume 35 %) | Provided by the project owner (no licence required). About 3.0 MB, precached for offline play. Starts on the first tap or key press, because browsers block autoplay. Pauses when the app is hidden. |
+| `public/assets/audio/bgm.mp3` | Looping background music (volume 10.4 %) | Provided by the project owner (no licence required). About 3.0 MB, precached for offline play. Starts on the first tap or key press, because browsers block autoplay. Pauses when the app is hidden. |
 | `src/audio.js` (Web Audio synthesis, no files) | Sound effects | Walk and push onto plain floor: the same low engine putt. Push onto a target: thud and two-note clink. Win: rising arpeggio and sparkle. Deadlock (only when one first appears): descending "uh-oh". Reset: downward whoosh. Undo: upward blip. |
 
 A speaker button between UNDO and RESET mutes and unmutes all sound. The choice is saved in `localStorage` under `nyokoban.settings.v1`.
