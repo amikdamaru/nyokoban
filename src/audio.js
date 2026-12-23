@@ -2,6 +2,9 @@
 // Browsers block autoplay, so everything starts on the first tap / key press (unlock()).
 const BGM_SRC = 'public/assets/audio/bgm.mp3';
 const SETTINGS_KEY = 'nyokoban.settings.v1';
+// Mix: music stays in the background, effects sit clearly on top of it.
+const BGM_VOLUME = 0.16;
+const SFX_VOLUME = 2.2; // master gain for synthesised effects (a compressor keeps peaks clean)
 
 export class AudioManager {
   constructor() {
@@ -12,7 +15,7 @@ export class AudioManager {
     this.bgm = new Audio(BGM_SRC);
     this.bgm.loop = true;
     this.bgm.preload = 'auto';
-    this.bgm.volume = 0.35;
+    this.bgm.volume = BGM_VOLUME;
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.bgm.pause();
       else this.playBgm();
@@ -36,8 +39,12 @@ export class AudioManager {
       if (!AC) return;
       this.ctx = new AC();
       this.master = this.ctx.createGain();
-      this.master.gain.value = 0.9;
-      this.master.connect(this.ctx.destination);
+      this.master.gain.value = SFX_VOLUME;
+      const comp = this.ctx.createDynamicsCompressor();
+      comp.threshold.value = -14; comp.knee.value = 8; comp.ratio.value = 6;
+      comp.attack.value = 0.002; comp.release.value = 0.12;
+      this.master.connect(comp);
+      comp.connect(this.ctx.destination);
     }
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
     this.unlocked = true;
@@ -89,8 +96,8 @@ export class AudioManager {
   /** Bulldozer drives one cell without a crate: short low engine "putt". */
   move() {
     if (!this.ready()) return;
-    this.tone({ freq: 95, to: 70, dur: 0.07, type: 'square', gain: 0.05, filter: 600 });
-    this.noise({ dur: 0.05, gain: 0.025, type: 'lowpass', freq: 300 });
+    this.tone({ freq: 110, to: 75, dur: 0.08, type: 'square', gain: 0.09, filter: 900 });
+    this.noise({ dur: 0.06, gain: 0.05, type: 'lowpass', freq: 500 });
   }
 
   /** Crate pushed onto plain floor: wooden scrape + thud. */
