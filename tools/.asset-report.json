@@ -1,0 +1,101 @@
+{
+  "panels": {
+    "plate": {
+      "left": 14,
+      "top": 15,
+      "width": 162,
+      "height": 174
+    },
+    "horizontal": {
+      "left": 194,
+      "top": 15,
+      "width": 152,
+      "height": 172
+    },
+    "vertical": {
+      "left": 14,
+      "top": 208,
+      "width": 157,
+      "height": 178
+    }
+  },
+  "seam": {
+    "r": 40,
+    "g": 25,
+    "b": 24
+  },
+  "files": [
+    {
+      "rel": "player/bulldozer-north.png",
+      "width": 128,
+      "height": 128,
+      "size": 15505
+    },
+    {
+      "rel": "boxes/crate.png",
+      "width": 128,
+      "height": 128,
+      "size": 16973
+    },
+    {
+      "rel": "boxes/crate-on-target.png",
+      "width": 128,
+      "height": 128,
+      "size": 15730
+    },
+    {
+      "rel": "targets/target.png",
+      "width": 128,
+      "height": 128,
+      "size": 12827
+    },
+    {
+      "rel": "walls/wall-plate.png",
+      "width": 128,
+      "height": 128,
+      "size": 13907
+    },
+    {
+      "rel": "walls/wall-horizontal.png",
+      "width": 128,
+      "height": 128,
+      "size": 14002
+    },
+    {
+      "rel": "walls/wall-vertical.png",
+      "width": 128,
+      "height": 128,
+      "size": 13058
+    },
+    {
+      "rel": "ui/icon-192.png",
+      "width": 192,
+      "height": 192,
+      "size": 31061
+    },
+    {
+      "rel": "ui/icon-512.png",
+      "width": 512,
+      "height": 512,
+      "size": 151351
+    },
+    {
+      "rel": "ui/icon-maskable-512.png",
+      "width": 512,
+      "height": 512,
+      "size": 111621
+    },
+    {
+      "rel": "ui/apple-touch-icon.png",
+      "width": 180,
+      "height": 180,
+      "size": 19918
+    },
+    {
+      "rel": "ui/favicon-48.png",
+      "width": 48,
+      "height": 48,
+      "size": 3416
+    }
+  ]
+}

@@ -1,0 +1,294 @@
+// NYOKOBAN app controller: wires engine, renderer, input, storage and UI together.
+import { SokobanGame } from './core/engine.js';
+import { BoardRenderer, preloadImages } from './render.js';
+import { bindInput } from './input.js';
+import { ProgressStore } from './storage.js';
+import { LevelLibrary } from './levels.js';
+
+const $ = (id) => document.getElementById(id);
+const PAGE = 100; // stages per page in the stage selector
+
+export class NyokobanApp {
+  constructor() {
+    this.lib = new LevelLibrary();
+    this.store = null;
+    this.game = null;
+    this.current = null; // { stage, tier, level }
+    this.busy = false;   // input lock while a move animates
+    this.queued = null;  // one buffered move pressed during an animation
+    this.won = false;    // victory is processed exactly once per attempt
+    this.loading = false;
+    this.overlays = new Set();
+    this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.sel = { tier: 1, page: 0 };
+  }
+
+  get moveMs() { return this.reducedMotion.matches ? 0 : 120; }
+
+  async start() {
+    await Promise.all([this.lib.init(), preloadImages()]);
+    this.store = new ProgressStore(window.localStorage, this.lib.total);
+    this.renderer = new BoardRenderer({ arena: $('arena'), board: $('board'), canvas: $('staticLayer'), sprites: $('sprites') });
+    $('stageTotal').textContent = ` / ${this.lib.total}`;
+    this.bindUi();
+    bindInput({
+      arena: $('arena'), dpad: $('dpad'),
+      onMove: (dir, o) => this.onMove(dir, o),
+      onUndo: () => this.undo(),
+      isActive: () => this.isActive(),
+    });
+    new ResizeObserver(() => this.renderer.layout(true)).observe($('arena'));
+    this.updateCrowns(false);
+    const start = Math.min(this.store.data.lastPlayed, this.store.data.highestUnlocked);
+    await this.loadStage(start, { restore: true });
+    $('loading').hidden = true;
+    $('app').setAttribute('aria-busy', 'false');
+  }
+
+  isActive() { return !!this.game && !this.won && !this.loading && this.overlays.size === 0; }
+
+  // ------------------------------------------------------------------ stages
+  async loadStage(stage, { restore = false } = {}) {
+    if (!this.store.isUnlocked(stage)) return false; // locked stages cannot be played
+    this.loading = true;
+    try {
+      const rec = await this.lib.get(stage);
+      const game = new SokobanGame(rec.level.rows);
+      if (restore) {
+        const hist = this.store.inProgressFor(rec.level.key);
+        if (hist && (!game.restore(hist) || game.isSolved())) game.reset();
+      }
+      this.current = rec;
+      this.game = game;
+      this.won = false;
+      this.busy = false;
+      this.queued = null;
+      if (!restore || !this.store.inProgressFor(rec.level.key)) this.store.saveInProgress(rec.level.key, '');
+      this.store.setLastPlayed(stage);
+      this.renderer.setGame(game);
+      this.renderer.sync({ instant: true, deadBoxes: game.deadlockedBoxes() });
+      this.renderer.animateEnter();
+      this.updateHud();
+      return true;
+    } catch (e) {
+      console.error(e);
+      $('loading').hidden = false;
+      $('loading').textContent = 'Could not load stage data.';
+      return false;
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  // ------------------------------------------------------------------ gameplay
+  onMove(dir, { repeat = false } = {}) {
+    if (!this.isActive()) return;
+    if (this.busy) { if (!repeat) this.queued = dir; return; }
+    const r = this.game.move(dir);
+    if (!r) return; // invalid move: no state change, no move count
+    this.afterChange(r.boxId !== -1 && this.game.targetMask[r.boxTo] ? r.boxId : -1);
+  }
+
+  undo() {
+    if (!this.isActive() || this.busy) return;
+    const r = this.game.undo();
+    if (!r) return;
+    this.queued = null;
+    this.afterChange(-1);
+  }
+
+  afterChange(placedBox) {
+    this.busy = true;
+    const dead = this.game.deadlockedBoxes();
+    this.renderer.sync({ placedBox, deadBoxes: dead });
+    this.store.saveInProgress(this.current.level.key, this.game.historyString());
+    this.updateHud(dead);
+    setTimeout(() => {
+      this.busy = false;
+      if (this.game.isSolved()) { this.queued = null; this.victory(); return; }
+      const q = this.queued;
+      this.queued = null;
+      if (q) this.onMove(q);
+    }, this.moveMs);
+  }
+
+  askReset() {
+    if (!this.game || this.loading) return;
+    this.openOverlay($('confirmReset'));
+    $('resetCancel').focus();
+  }
+
+  doReset() {
+    this.closeOverlay($('confirmReset'));
+    this.game.reset();
+    this.won = false;
+    this.busy = false;
+    this.queued = null;
+    this.store.saveInProgress(this.current.level.key, '');
+    this.renderer.sync({ instant: true, deadBoxes: [] });
+    this.renderer.animateFlash();
+    this.updateHud();
+  }
+
+  victory() {
+    if (this.won) return; // processed exactly once
+    this.won = true;
+    const { stage, level } = this.current;
+    const res = this.store.complete(stage, level.key);
+    this.updateCrowns(res.firstTime);
+    this.updateHud();
+    const last = stage >= this.lib.total;
+    $('victoryStage').textContent = `Stage ${stage} · ${level.id}`;
+    $('victoryMoves').textContent = this.game.moves;
+    $('victoryCrowns').textContent = res.crowns;
+    const plus = $('plusOne');
+    plus.classList.remove('show');
+    if (res.firstTime) { void plus.offsetWidth; plus.classList.add('show'); }
+    $('victoryNote').textContent = last
+      ? 'Incredible — every stage in the warehouse is complete!'
+      : res.firstTime ? 'New crown earned!' : 'Already completed before — no new crown.';
+    $('nextStageBtn').hidden = last;
+    // restart the crown animations
+    const burst = $('crownBurst');
+    burst.querySelectorAll('img').forEach((img) => { img.style.animation = 'none'; void img.offsetWidth; img.style.animation = ''; });
+    setTimeout(() => {
+      this.openOverlay($('victory'));
+      ($('nextStageBtn').hidden ? $('replayBtn') : $('nextStageBtn')).focus();
+    }, this.reducedMotion.matches ? 0 : 260);
+  }
+
+  // ------------------------------------------------------------------ HUD
+  updateHud(dead = this.game ? this.game.deadlockedBoxes() : []) {
+    const g = this.game, c = this.current;
+    if (!g || !c) return;
+    $('stageNum').textContent = c.stage;
+    $('moveCount').textContent = g.moves;
+    $('tierChip').textContent = `TIER ${c.tier.tier} · ${c.level.w}×${c.level.h}`;
+    $('idChip').textContent = `ID ${c.level.id}`;
+    $('boxChip').textContent = `BOXES ${g.boxes.length} · TARGETS ${g.targets.length}`;
+    const on = g.boxesOnTarget();
+    const pc = $('progressChip');
+    pc.textContent = `${this.store.isCompleted(c.level.key) ? '✓ ' : ''}ON TARGET ${on}/${g.targets.length}`;
+    pc.classList.toggle('done', on === g.targets.length);
+    $('undoBtn').disabled = g.moves === 0;
+    $('prevBtn').disabled = c.stage <= 1;
+    $('nextBtn').disabled = c.stage >= this.lib.total || !this.store.isUnlocked(c.stage + 1);
+    $('deadlockToast').hidden = !(dead.length && !this.won);
+  }
+
+  updateCrowns(animate) {
+    $('crownCount').textContent = this.store.crowns;
+    $('crownChip').setAttribute('aria-label', `${this.store.crowns} crowns earned`);
+    if (animate) { const el = $('crownChip'); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+  }
+
+  // ------------------------------------------------------------------ overlays
+  openOverlay(el) { el.hidden = false; this.overlays.add(el); }
+  closeOverlay(el) { el.hidden = true; this.overlays.delete(el); }
+
+  async openStageSelect() {
+    const t = this.current?.tier.tier || 1;
+    this.sel.tier = t;
+    this.sel.page = Math.floor((this.current.stage - this.current.tier.firstStage) / PAGE);
+    this.openOverlay($('stageSelect'));
+    await this.renderStageSelect();
+    $('stageGrid').querySelector('.current')?.scrollIntoView({ block: 'center' });
+  }
+
+  async renderStageSelect() {
+    const idx = this.lib.index;
+    const done = new Set(this.store.data.completed);
+    const doneByTier = {};
+    for (const k of done) {
+      const n = parseInt(k.split('-')[1], 10); // nyk:NYK-0042 -> stage 42
+      const t = Number.isFinite(n) ? this.lib.tierOf(n) : null;
+      if (t) doneByTier[t.tier] = (doneByTier[t.tier] || 0) + 1;
+    }
+    $('totalProgress').textContent = `${done.size} / ${idx.total} completed`;
+    $('totalBar').style.width = `${(done.size / idx.total) * 100}%`;
+
+    const tabs = $('tierTabs');
+    tabs.textContent = '';
+    for (const t of idx.tiers) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'tier-tab'; b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(t.tier === this.sel.tier));
+      const crates = t.boxes[0] === t.boxes[1] ? t.boxes[0] : `${t.boxes[0]}–${t.boxes[1]}`;
+      b.innerHTML = `Tier ${t.tier}<small>${crates} crates · ${doneByTier[t.tier] || 0}/${t.count}</small>`;
+      b.onclick = () => { this.sel.tier = t.tier; this.sel.page = 0; this.renderStageSelect(); };
+      tabs.appendChild(b);
+    }
+    const tier = idx.tiers[this.sel.tier - 1];
+    const pages = Math.ceil(tier.count / PAGE);
+    const pt = $('pageTabs');
+    pt.textContent = '';
+    for (let p = 0; p < pages; p++) {
+      const b = document.createElement('button');
+      const a = tier.firstStage + p * PAGE;
+      b.type = 'button'; b.className = 'page-tab';
+      b.setAttribute('aria-selected', String(p === this.sel.page));
+      b.textContent = `${a}–${Math.min(a + PAGE - 1, tier.firstStage + tier.count - 1)}`;
+      b.onclick = () => { this.sel.page = p; this.renderStageSelect(); };
+      pt.appendChild(b);
+    }
+    const keys = await this.lib.keysOfTier(tier.tier);
+    const grid = $('stageGrid');
+    grid.textContent = '';
+    const frag = document.createDocumentFragment();
+    const from = this.sel.page * PAGE;
+    for (let i = from; i < Math.min(from + PAGE, tier.count); i++) {
+      const stage = tier.firstStage + i;
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'stage-cell'; b.textContent = stage;
+      const unlocked = this.store.isUnlocked(stage);
+      if (done.has(keys[i])) b.classList.add('done');
+      if (!unlocked) { b.classList.add('locked'); b.disabled = true; b.setAttribute('aria-label', `Stage ${stage} locked`); }
+      if (stage === this.current?.stage) b.classList.add('current');
+      b.title = keys[i].replace(':', ' · ');
+      b.dataset.stage = stage;
+      frag.appendChild(b);
+    }
+    grid.appendChild(frag);
+  }
+
+  // ------------------------------------------------------------------ UI wiring
+  bindUi() {
+    $('undoBtn').addEventListener('click', () => this.undo());
+    $('resetBtn').addEventListener('click', () => this.askReset());
+    $('resetCancel').addEventListener('click', () => this.closeOverlay($('confirmReset')));
+    $('resetConfirm').addEventListener('click', () => this.doReset());
+    $('prevBtn').addEventListener('click', () => this.current && this.loadStage(this.current.stage - 1));
+    $('nextBtn').addEventListener('click', () => this.current && this.loadStage(this.current.stage + 1));
+    $('stagesBtn').addEventListener('click', () => this.openStageSelect());
+    $('stageClose').addEventListener('click', () => this.closeOverlay($('stageSelect')));
+    $('stageGrid').addEventListener('click', async (e) => {
+      const b = e.target.closest('.stage-cell');
+      if (!b || b.disabled) return;
+      this.closeOverlay($('stageSelect'));
+      await this.loadStage(Number(b.dataset.stage));
+    });
+    $('jumpCurrent').addEventListener('click', async () => {
+      this.closeOverlay($('stageSelect'));
+      await this.loadStage(this.store.data.highestUnlocked, { restore: true });
+    });
+    $('replayBtn').addEventListener('click', async () => {
+      this.closeOverlay($('victory'));
+      await this.loadStage(this.current.stage);
+    });
+    $('nextStageBtn').addEventListener('click', async () => {
+      this.closeOverlay($('victory'));
+      await this.loadStage(this.current.stage + 1, { restore: true });
+    });
+    $('aboutBtn').addEventListener('click', () => this.openOverlay($('about')));
+    $('crownChip').addEventListener('click', () => this.openOverlay($('about')));
+    $('aboutClose').addEventListener('click', () => this.closeOverlay($('about')));
+    // close dismissible overlays by tapping the backdrop or pressing Escape
+    for (const id of ['stageSelect', 'about', 'confirmReset']) {
+      $(id).addEventListener('click', (e) => { if (e.target === $(id)) this.closeOverlay($(id)); });
+    }
+    window.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      for (const id of ['confirmReset', 'stageSelect', 'about']) if (!$(id).hidden) { this.closeOverlay($(id)); return; }
+    });
+  }
+}

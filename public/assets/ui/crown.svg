@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 54" width="64" height="54">
+  <!-- NYOKOBAN crown: pastel industrial yellow, dark outline, flat shading, top-down-friendly flat icon -->
+  <path d="M6 18 L18 30 L32 8 L46 30 L58 18 L53 44 H11 Z" fill="#F7D55C" stroke="#2E2626" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M14 36 H50 L49 41 H15 Z" fill="#E9B93A"/>
+  <rect x="10" y="43" width="44" height="8" rx="3" fill="#E9B93A" stroke="#2E2626" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="32" cy="8" r="4.5" fill="#E8463C" stroke="#2E2626" stroke-width="3"/>
+  <circle cx="6" cy="18" r="4" fill="#F7D55C" stroke="#2E2626" stroke-width="3"/>
+  <circle cx="58" cy="18" r="4" fill="#F7D55C" stroke="#2E2626" stroke-width="3"/>
+  <circle cx="32" cy="32" r="3.5" fill="#6FB6E8" stroke="#2E2626" stroke-width="2.5"/>
+  <path d="M20 20 L24 26" stroke="#FFF4C4" stroke-width="3" stroke-linecap="round"/>
+</svg>

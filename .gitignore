@@ -1,0 +1,6 @@
+node_modules/
+tools/screenshots/
+tools/.e2e-report.json
+tools/.gen-log.txt
+# dev-only data (raw Emulated dataset, generated levels + solutions) stays local
+dataset/

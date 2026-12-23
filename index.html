@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>NYOKOBAN</title>
+  <meta name="description" content="NYOKOBAN — Industrial Warehouse Puzzle. Classic Sokoban with a bulldozer, offline-ready.">
+  <meta name="theme-color" content="#2E2626">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="NYOKOBAN">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="48x48" href="public/assets/ui/favicon-48.png">
+  <link rel="apple-touch-icon" href="public/assets/ui/apple-touch-icon.png">
+  <link rel="preload" href="public/assets/player/bulldozer-north.png" as="image">
+  <link rel="preload" href="public/assets/boxes/crate.png" as="image">
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+  <div id="app" class="app" aria-busy="true">
+    <!-- 1-2. Header + crowns -->
+    <header class="topbar">
+      <div class="brand">
+        <h1 class="logo">NYOKOBAN</h1>
+        <p class="subtitle">Industrial Warehouse Puzzle</p>
+      </div>
+      <div class="top-actions">
+        <button class="crown-chip" id="crownChip" type="button" aria-label="Crowns earned">
+          <img src="public/assets/ui/crown.svg" alt="" width="26" height="22">
+          <span id="crownCount">0</span>
+        </button>
+        <button class="icon-btn" id="aboutBtn" type="button" aria-label="About NYOKOBAN">?</button>
+      </div>
+    </header>
+
+    <!-- 3-5. Stage / tier / moves -->
+    <section class="infobar" aria-live="polite">
+      <div class="info-main">
+        <span class="stage-label">STAGE <b id="stageNum">–</b><small id="stageTotal"></small></span>
+        <span class="moves">MOVES: <b id="moveCount">0</b></span>
+      </div>
+      <div class="info-sub">
+        <span class="chip tier" id="tierChip">TIER –</span>
+        <span class="chip" id="idChip">ID –</span>
+        <span class="chip" id="boxChip">BOXES –</span>
+        <span class="chip progress" id="progressChip">0/0</span>
+      </div>
+    </section>
+
+    <!-- 6. Arena -->
+    <main class="arena" id="arena" aria-label="Game board">
+      <div class="board" id="board">
+        <canvas id="staticLayer"></canvas>
+        <div class="sprites" id="sprites"></div>
+      </div>
+      <div class="toast" id="deadlockToast" hidden>
+        <b>Deadlock!</b> A crate can no longer reach a target. Use Undo or Reset.
+      </div>
+      <div class="loading" id="loading">Loading warehouse…</div>
+    </main>
+
+    <!-- 7-9. D-pad, Undo, Reset -->
+    <section class="controls">
+      <button class="action-btn undo" id="undoBtn" type="button" aria-label="Undo (Z)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+        <span>Undo</span>
+      </button>
+      <div class="dpad" id="dpad" role="group" aria-label="Direction pad">
+        <button type="button" class="dpad-btn up" data-dir="up" aria-label="Up"><i></i></button>
+        <button type="button" class="dpad-btn left" data-dir="left" aria-label="Left"><i></i></button>
+        <span class="dpad-hub" aria-hidden="true"></span>
+        <button type="button" class="dpad-btn right" data-dir="right" aria-label="Right"><i></i></button>
+        <button type="button" class="dpad-btn down" data-dir="down" aria-label="Down"><i></i></button>
+      </div>
+      <button class="action-btn reset" id="resetBtn" type="button" aria-label="Reset stage">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        <span>Reset</span>
+      </button>
+    </section>
+
+    <!-- 10. Stage navigation -->
+    <nav class="stagenav">
+      <button type="button" class="nav-btn" id="prevBtn" aria-label="Previous stage">◀ Prev</button>
+      <button type="button" class="nav-btn primary" id="stagesBtn">Stages</button>
+      <button type="button" class="nav-btn" id="nextBtn" aria-label="Next stage">Next ▶</button>
+    </nav>
+  </div>
+
+  <!-- Victory overlay -->
+  <div class="overlay" id="victory" hidden>
+    <div class="dialog victory-dialog" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
+      <div class="crown-burst" id="crownBurst">
+        <img src="public/assets/effects/sparkle.svg" class="sparkle s1" alt="">
+        <img src="public/assets/effects/sparkle.svg" class="sparkle s2" alt="">
+        <img src="public/assets/effects/sparkle.svg" class="sparkle s3" alt="">
+        <img src="public/assets/ui/crown.svg" class="big-crown" alt="">
+        <span class="plus-one" id="plusOne">+1</span>
+      </div>
+      <h2 id="victoryTitle">STAGE COMPLETED!</h2>
+      <p class="victory-stage" id="victoryStage"></p>
+      <div class="victory-stats">
+        <div><small>MOVES</small><b id="victoryMoves">0</b></div>
+        <div><small>CROWNS</small><b id="victoryCrowns">0</b></div>
+      </div>
+      <p class="victory-note" id="victoryNote"></p>
+      <div class="dialog-actions">
+        <button type="button" class="nav-btn" id="replayBtn">Replay</button>
+        <button type="button" class="nav-btn primary" id="nextStageBtn">Next Stage ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset confirm -->
+  <div class="overlay" id="confirmReset" hidden>
+    <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="resetTitle">
+      <h2 id="resetTitle">Reset stage?</h2>
+      <p>The bulldozer and all crates return to their starting positions. Moves and undo history are cleared. Your crowns are kept.</p>
+      <div class="dialog-actions">
+        <button type="button" class="nav-btn" id="resetCancel">Cancel</button>
+        <button type="button" class="nav-btn danger" id="resetConfirm">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stage select -->
+  <div class="overlay" id="stageSelect" hidden>
+    <div class="dialog stage-dialog" role="dialog" aria-modal="true" aria-labelledby="stageSelectTitle">
+      <div class="stage-head">
+        <h2 id="stageSelectTitle">Select Stage</h2>
+        <button type="button" class="icon-btn" id="stageClose" aria-label="Close">✕</button>
+      </div>
+      <div class="stage-progress">
+        <div class="bar"><i id="totalBar"></i></div>
+        <span id="totalProgress">0 / 0 completed</span>
+      </div>
+      <div class="tier-tabs" id="tierTabs" role="tablist"></div>
+      <div class="page-tabs" id="pageTabs"></div>
+      <div class="stage-grid" id="stageGrid"></div>
+      <div class="stage-foot">
+        <button type="button" class="nav-btn" id="jumpCurrent">Go to newest unlocked</button>
+      </div>
+      <p class="attribution">Tight warehouse levels generated for NYOKOBAN — every stage verified solvable.</p>
+    </div>
+  </div>
+
+  <!-- About -->
+  <div class="overlay" id="about" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+      <h2 id="aboutTitle">NYOKOBAN</h2>
+      <p class="muted">Industrial Warehouse Puzzle</p>
+      <p>Drive the bulldozer and push every crate onto a target. Crates can only be pushed, one at a time — never pulled.</p>
+      <ul class="howto">
+        <li><b>Mobile:</b> swipe on the board or use the D-pad.</li>
+        <li><b>Keyboard:</b> Arrow keys / WASD, <kbd>Z</kbd> or <kbd>Ctrl</kbd>+<kbd>Z</kbd> to undo.</li>
+        <li>👑 One crown for each different stage you complete.</li>
+        <li>Rooms are tight: think before every push — many pushes cannot be undone except with Undo.</li>
+      </ul>
+      <p class="attribution">All stages are generated for NYOKOBAN in cramped warehouses where most pushes are risky. Every stage is verified solvable by two independent searches and a replay in the game engine.</p>
+      <p class="muted small" id="versionInfo"></p>
+      <div class="dialog-actions">
+        <button type="button" class="nav-btn primary" id="aboutClose">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <noscript>NYOKOBAN needs JavaScript to run.</noscript>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

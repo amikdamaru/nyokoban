@@ -1,0 +1,22 @@
+{
+  "name": "nyokoban",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NYOKOBAN - Industrial Warehouse Sokoban Puzzle (PWA)",
+  "type": "module",
+  "scripts": {
+    "assets": "node tools/process-assets.mjs",
+    "levels": "node tools/build-levels.mjs",
+    "validate": "node tools/validate-levels.mjs",
+    "test": "node tools/test-engine.mjs",
+    "sw": "node tools/build-sw.mjs",
+    "build": "npm run assets && npm run levels && npm run validate && npm test && npm run sw",
+    "serve": "node tools/serve.mjs",
+    "e2e": "node tools/e2e.mjs",
+    "generate": "node tools/generate-levels.mjs --seconds 600 --count 1000 --seed 2026"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^26.3.0",
+    "sharp": "^0.35.6"
+  }
+}

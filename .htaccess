@@ -1,0 +1,14 @@
+# NYOKOBAN on Apache (XAMPP)
+AddType application/manifest+json .webmanifest
+AddType application/javascript .js .mjs
+AddType application/json .json
+
+# Keep tooling and raw data out of the public site
+RedirectMatch 404 /(node_modules|tools|dataset|reference)(/|$)
+
+<IfModule mod_headers.c>
+  # Service worker and shell must always revalidate so updates are picked up
+  <FilesMatch "^(sw\.js|index\.html|manifest\.webmanifest)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
