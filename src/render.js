@@ -66,8 +66,8 @@ export class BoardRenderer {
     const g = this.game;
     if (!g) return;
     const { cols, rows } = this.view;
-    const aw = this.arena.clientWidth - 8;
-    const ah = this.arena.clientHeight - 8;
+    const aw = this.arena.clientWidth - 6; // room for the board outline
+    const ah = this.arena.clientHeight - 10;
     const cell = Math.max(6, Math.min(MAX_CELL, Math.floor(Math.min(aw / cols, ah / rows))));
     this.cell = cell;
     const W = cols * cell, H = rows * cell;

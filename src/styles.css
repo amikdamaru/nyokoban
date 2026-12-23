@@ -35,13 +35,14 @@ button:focus-visible { outline: 3px solid #3B82F6; outline-offset: 2px; }
 .app {
   height: 100vh; height: 100dvh;
   max-width: 640px; margin: 0 auto;
-  display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 8px;
-  padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  padding: max(8px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
 }
 
 /* ---------- header ---------- */
 .topbar {
+  margin: 0 6px;
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding-bottom: 8px; position: relative;
 }
@@ -55,7 +56,7 @@ button:focus-visible { outline: 3px solid #3B82F6; outline-offset: 2px; }
   color: var(--doz); -webkit-text-stroke: 1.6px var(--outline); paint-order: stroke fill;
   text-shadow: 0 3px 0 var(--outline);
 }
-.subtitle { margin: 3px 0 0; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #6B6262; }
+.subtitle { margin: 3px 0 0; font-size: clamp(8px, 2.3vw, 11px); white-space: nowrap; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #6B6262; }
 .top-actions { display: flex; gap: 8px; align-items: center; }
 .crown-chip {
   display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px 0 9px;
@@ -70,21 +71,13 @@ button:focus-visible { outline: 3px solid #3B82F6; outline-offset: 2px; }
 }
 .icon-btn:active, .nav-btn:active, .action-btn:active, .crown-chip:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--outline); }
 
-/* ---------- info ---------- */
-.infobar { display: grid; gap: 6px; }
-.info-main { display: flex; justify-content: space-between; align-items: baseline; font-weight: 800; letter-spacing: .04em; }
-.stage-label b { font-size: 20px; }
-.stage-label small { color: #7A7070; font-weight: 700; margin-left: 2px; }
-.moves { background: var(--ink); color: #fff; padding: 3px 10px; border-radius: 8px; font-size: 14px; }
-.moves b { font-variant-numeric: tabular-nums; }
-.info-sub { display: flex; gap: 5px; flex-wrap: wrap; }
-.chip {
-  font-size: 11px; font-weight: 800; letter-spacing: .04em; padding: 3px 8px; border-radius: 7px;
-  background: #fff; border: 1.5px solid var(--outline); white-space: nowrap;
+.stage-btn {
+  height: 40px; padding: 0 14px; border: 2.5px solid var(--outline); border-radius: 12px;
+  background: var(--doz); box-shadow: var(--shadow); font-weight: 800; font-size: 15px; letter-spacing: .03em; white-space: nowrap;
 }
-.chip.tier { background: var(--hazard); }
-.chip.progress { margin-left: auto; }
-.chip.progress.done { background: #CDEBD6; }
+.stage-btn b { font-variant-numeric: tabular-nums; }
+.stage-btn.done::after { content: " ✓"; color: #2F7A49; }
+.stage-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--outline); }
 
 /* ---------- arena ---------- */
 .arena {
@@ -126,7 +119,7 @@ button:focus-visible { outline: 3px solid #3B82F6; outline-offset: 2px; }
 .loading { position: absolute; font-weight: 800; color: #7A7070; letter-spacing: .05em; }
 
 /* ---------- controls ---------- */
-.controls { display: flex; align-items: center; justify-content: center; gap: clamp(10px, 4vw, 28px); }
+.controls { padding-top: 4px; display: flex; align-items: center; justify-content: center; gap: clamp(10px, 4vw, 28px); }
 .action-btn {
   width: calc(var(--dpad) * 1.25); height: calc(var(--dpad) * 1.25); border-radius: 18px;
   border: 2.5px solid var(--outline); background: #fff; box-shadow: var(--shadow);
@@ -154,8 +147,7 @@ button:focus-visible { outline: 3px solid #3B82F6; outline-offset: 2px; }
 .dpad-hub { grid-area: hub; background: var(--metal); border-top: 2.5px solid var(--outline); border-bottom: 2.5px solid var(--outline); position: relative; }
 .dpad-hub::after { content: ""; position: absolute; inset: 30%; border-radius: 50%; background: var(--metal-dark); border: 2px solid var(--outline); }
 
-/* ---------- nav ---------- */
-.stagenav { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 8px; }
+/* ---------- shared buttons (dialogs) ---------- */
 .nav-btn {
   height: 44px; border: 2.5px solid var(--outline); border-radius: 12px; background: #fff; box-shadow: var(--shadow);
   font-weight: 800; letter-spacing: .03em; padding: 0 12px;

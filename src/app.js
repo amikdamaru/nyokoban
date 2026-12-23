@@ -29,7 +29,6 @@ export class NyokobanApp {
     await Promise.all([this.lib.init(), preloadImages()]);
     this.store = new ProgressStore(window.localStorage, this.lib.total);
     this.renderer = new BoardRenderer({ arena: $('arena'), board: $('board'), canvas: $('staticLayer'), sprites: $('sprites') });
-    $('stageTotal').textContent = ` / ${this.lib.total}`;
     this.bindUi();
     bindInput({
       arena: $('arena'), dpad: $('dpad'),
@@ -162,17 +161,8 @@ export class NyokobanApp {
     const g = this.game, c = this.current;
     if (!g || !c) return;
     $('stageNum').textContent = c.stage;
-    $('moveCount').textContent = g.moves;
-    $('tierChip').textContent = `TIER ${c.tier.tier} · ${c.level.w}×${c.level.h}`;
-    $('idChip').textContent = `ID ${c.level.id}`;
-    $('boxChip').textContent = `BOXES ${g.boxes.length} · TARGETS ${g.targets.length}`;
-    const on = g.boxesOnTarget();
-    const pc = $('progressChip');
-    pc.textContent = `${this.store.isCompleted(c.level.key) ? '✓ ' : ''}ON TARGET ${on}/${g.targets.length}`;
-    pc.classList.toggle('done', on === g.targets.length);
+    $('stageBtn').classList.toggle('done', this.store.isCompleted(c.level.key));
     $('undoBtn').disabled = g.moves === 0;
-    $('prevBtn').disabled = c.stage <= 1;
-    $('nextBtn').disabled = c.stage >= this.lib.total || !this.store.isUnlocked(c.stage + 1);
     $('deadlockToast').hidden = !(dead.length && !this.won);
   }
 
@@ -257,9 +247,7 @@ export class NyokobanApp {
     $('resetBtn').addEventListener('click', () => this.askReset());
     $('resetCancel').addEventListener('click', () => this.closeOverlay($('confirmReset')));
     $('resetConfirm').addEventListener('click', () => this.doReset());
-    $('prevBtn').addEventListener('click', () => this.current && this.loadStage(this.current.stage - 1));
-    $('nextBtn').addEventListener('click', () => this.current && this.loadStage(this.current.stage + 1));
-    $('stagesBtn').addEventListener('click', () => this.openStageSelect());
+    $('stageBtn').addEventListener('click', () => this.current && this.openStageSelect());
     $('stageClose').addEventListener('click', () => this.closeOverlay($('stageSelect')));
     $('stageGrid').addEventListener('click', async (e) => {
       const b = e.target.closest('.stage-cell');
@@ -279,7 +267,6 @@ export class NyokobanApp {
       this.closeOverlay($('victory'));
       await this.loadStage(this.current.stage + 1, { restore: true });
     });
-    $('aboutBtn').addEventListener('click', () => this.openOverlay($('about')));
     $('crownChip').addEventListener('click', () => this.openOverlay($('about')));
     $('aboutClose').addEventListener('click', () => this.closeOverlay($('about')));
     // close dismissible overlays by tapping the backdrop or pressing Escape

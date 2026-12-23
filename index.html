@@ -18,7 +18,7 @@
 </head>
 <body>
   <div id="app" class="app" aria-busy="true">
-    <!-- 1-2. Header + crowns -->
+    <!-- Header: logo, crowns, stage selector -->
     <header class="topbar">
       <div class="brand">
         <h1 class="logo">NYOKOBAN</h1>
@@ -29,25 +29,11 @@
           <img src="public/assets/ui/crown.svg" alt="" width="26" height="22">
           <span id="crownCount">0</span>
         </button>
-        <button class="icon-btn" id="aboutBtn" type="button" aria-label="About NYOKOBAN">?</button>
+        <button class="stage-btn" id="stageBtn" type="button" aria-label="Select stage">Stage <b id="stageNum">–</b></button>
       </div>
     </header>
 
-    <!-- 3-5. Stage / tier / moves -->
-    <section class="infobar" aria-live="polite">
-      <div class="info-main">
-        <span class="stage-label">STAGE <b id="stageNum">–</b><small id="stageTotal"></small></span>
-        <span class="moves">MOVES: <b id="moveCount">0</b></span>
-      </div>
-      <div class="info-sub">
-        <span class="chip tier" id="tierChip">TIER –</span>
-        <span class="chip" id="idChip">ID –</span>
-        <span class="chip" id="boxChip">BOXES –</span>
-        <span class="chip progress" id="progressChip">0/0</span>
-      </div>
-    </section>
-
-    <!-- 6. Arena -->
+    <!-- Arena -->
     <main class="arena" id="arena" aria-label="Game board">
       <div class="board" id="board">
         <canvas id="staticLayer"></canvas>
@@ -59,7 +45,7 @@
       <div class="loading" id="loading">Loading warehouse…</div>
     </main>
 
-    <!-- 7-9. D-pad, Undo, Reset -->
+    <!-- D-pad, Undo, Reset -->
     <section class="controls">
       <button class="action-btn undo" id="undoBtn" type="button" aria-label="Undo (Z)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
@@ -78,12 +64,6 @@
       </button>
     </section>
 
-    <!-- 10. Stage navigation -->
-    <nav class="stagenav">
-      <button type="button" class="nav-btn" id="prevBtn" aria-label="Previous stage">◀ Prev</button>
-      <button type="button" class="nav-btn primary" id="stagesBtn">Stages</button>
-      <button type="button" class="nav-btn" id="nextBtn" aria-label="Next stage">Next ▶</button>
-    </nav>
   </div>
 
   <!-- Victory overlay -->

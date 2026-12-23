@@ -75,6 +75,13 @@ await t('D-pad buttons are thumb sized (>= 44px)', async () => {
   const s = await page.$eval('.dpad-btn.up', (e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; });
   ok(s[0] >= 44 && s[1] >= 44, JSON.stringify(s));
 });
+await t('slim layout: no info bar / nav / ? button; header shows "Stage 1"; board uses the screen width', async () => {
+  const r = await app(() => ({ gone: ['infobar', 'stagenav'].every((c) => !document.querySelector('.' + c)) && !document.getElementById('aboutBtn') && !document.getElementById('nextBtn'),
+    label: document.getElementById('stageBtn').textContent.replace(/\s+/g, ' ').trim(),
+    bw: document.getElementById('board').offsetWidth, bh: document.getElementById('board').offsetHeight, iw: innerWidth }));
+  ok(r.gone, 'old elements still present'); ok(r.label.startsWith('Stage 1'), r.label);
+  ok(r.bw >= r.iw - 20 || r.bh >= 400, 'board not using available space ' + JSON.stringify(r));
+});
 await page.screenshot({ path: path.join(SHOTS, 'mobile-stage1.png') });
 
 console.log('Gameplay via keyboard');
@@ -149,10 +156,9 @@ await t('Next Stage loads stage 2', async () => {
   await page.click('#nextStageBtn'); await ready(); await idle();
   const s = await state(); ok(s.stage === 2 && s.moves === 0 && !s.won, JSON.stringify(s));
 });
-await t('locked stage 3 cannot be opened (button disabled, loadStage refuses)', async () => {
-  ok(await page.$eval('#nextBtn', (e) => e.disabled), 'next should be disabled');
+await t('locked stage 3 cannot be opened (stage picker via header Stage button, loadStage refuses)', async () => {
   const r = await app(() => window.nyokoban.loadStage(3)); ok(r === false);
-  await page.click('#stagesBtn'); await page.waitForSelector('#stageSelect:not([hidden])'); await sleep(200);
+  await page.click('#stageBtn'); await page.waitForSelector('#stageSelect:not([hidden])'); await sleep(200);
   const cells = await app(() => [...document.querySelectorAll('.stage-cell')].slice(0, 4).map((c) => ({ n: c.textContent, cls: c.className, dis: c.disabled })));
   ok(cells[0].cls.includes('done') && !cells[0].dis && cells[1].cls.includes('current') && cells[2].dis && cells[2].cls.includes('locked'), JSON.stringify(cells));
   await page.screenshot({ path: path.join(SHOTS, 'mobile-stage-select.png') });
