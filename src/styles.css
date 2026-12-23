@@ -16,7 +16,6 @@
   --move-ms: 120ms;
   --radius: 14px;
   --shadow: 0 3px 0 var(--outline);
-  --dpad: clamp(46px, 14vw, 62px);
   color-scheme: light;
 }
 * { box-sizing: border-box; }
@@ -35,29 +34,28 @@ button:focus-visible { outline: 3px solid #3B82F6; outline-offset: 2px; }
 .app {
   height: 100vh; height: 100dvh;
   max-width: 640px; margin: 0 auto;
-  display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto;
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto;
   gap: 8px;
   padding: max(8px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
 }
 
 /* ---------- header ---------- */
 .topbar {
-  margin: 0 6px;
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding-bottom: 8px; position: relative;
+  margin: 0 6px; text-align: center;
+  padding-bottom: 10px; position: relative;
 }
+.statusbar { margin: 2px 6px 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .topbar::after { /* hazard stripe accent */
   content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; border-radius: 3px;
   background: url("../public/assets/decorations/hazard-stripe.svg") repeat-x left center / 20px 100%;
   border: 1.5px solid var(--outline);
 }
 .logo {
-  margin: 0; font-size: clamp(22px, 6.4vw, 30px); line-height: 1; font-weight: 900; letter-spacing: .06em;
+  margin: 0; font-size: clamp(30px, 10vw, 44px); line-height: 1; font-weight: 900; letter-spacing: .06em;
   color: var(--doz); -webkit-text-stroke: 1.6px var(--outline); paint-order: stroke fill;
   text-shadow: 0 3px 0 var(--outline);
 }
 .subtitle { margin: 3px 0 0; font-size: clamp(8px, 2.3vw, 11px); white-space: nowrap; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #6B6262; }
-.top-actions { display: flex; gap: 8px; align-items: center; }
 .crown-chip {
   display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px 0 9px;
   background: #fff; border: 2.5px solid var(--outline); border-radius: 999px; box-shadow: var(--shadow);
@@ -118,8 +116,7 @@ button:focus-visible { outline: 3px solid #3B82F6; outline-offset: 2px; }
 .toast b { color: #C0392B; }
 .loading { position: absolute; font-weight: 800; color: #7A7070; letter-spacing: .05em; }
 
-/* ---------- controls ---------- */
-.controls { padding-top: 10px; display: flex; align-items: center; justify-content: center; gap: clamp(10px, 4vw, 28px); }
+/* ---------- under-board buttons ---------- */
 .board-actions { justify-self: center; width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: -2px; }
 .text-btn {
   min-width: 96px; height: 32px; padding: 0 14px; border-radius: 8px; background: #fff;
@@ -135,32 +132,17 @@ button:focus-visible { outline: 3px solid #3B82F6; outline-offset: 2px; }
 .sound-btn .mute { display: none; stroke: #C0392B; }
 .sound-btn.off .wave { display: none; }
 .sound-btn.off .mute { display: inline; }
-.answer-key { margin-top: 10px; background: #fff; border: 2px solid var(--outline); border-radius: 10px; padding: 8px 10px; }
+.answer-key { margin-top: 0; background: #fff; border: 2px solid var(--outline); border-radius: 10px; padding: 8px 10px; }
 .answer-text {
   margin: 0 !important; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; font-weight: 700;
   line-height: 1.5; word-break: break-all; user-select: text; -webkit-user-select: text;
 }
 .answer-legend { margin: 4px 0 0 !important; font-size: 11px; color: #7A7070; }
 .text-btn:active { transform: translateY(1px); background: var(--bg-2); }
-.dpad {
-  display: grid; grid-template: repeat(3, var(--dpad)) / repeat(3, var(--dpad)); gap: 0;
-  grid-template-areas: ". up ." "left hub right" ". down .";
-}
-.dpad-btn {
-  border: 2.5px solid var(--outline); background: var(--metal); box-shadow: inset 0 -5px 0 rgba(46, 38, 38, .18);
-  display: grid; place-items: center; padding: 0; touch-action: none;
-}
-.dpad-btn i { width: 0; height: 0; border-left: 10px solid transparent; border-right: 10px solid transparent; border-bottom: 14px solid var(--ink); }
-.dpad-btn.up { grid-area: up; border-radius: 14px 14px 4px 4px; border-bottom: 0; }
-.dpad-btn.down { grid-area: down; border-radius: 4px 4px 14px 14px; border-top: 0; }
-.dpad-btn.left { grid-area: left; border-radius: 14px 4px 4px 14px; border-right: 0; }
-.dpad-btn.right { grid-area: right; border-radius: 4px 14px 14px 4px; border-left: 0; }
-.dpad-btn.down i { transform: rotate(180deg); }
-.dpad-btn.left i { transform: rotate(-90deg); }
-.dpad-btn.right i { transform: rotate(90deg); }
-.dpad-btn.pressed, .dpad-btn:active { background: var(--hazard); }
-.dpad-hub { grid-area: hub; background: var(--metal); border-top: 2.5px solid var(--outline); border-bottom: 2.5px solid var(--outline); position: relative; }
-.dpad-hub::after { content: ""; position: absolute; inset: 30%; border-radius: 50%; background: var(--metal-dark); border: 2px solid var(--outline); }
+
+/* ---------- answer key bar ---------- */
+.keybar { justify-self: center; width: 100%; max-width: 560px; padding: 0 6px; display: grid; gap: 6px; }
+.text-btn.key { width: 100%; height: 34px; letter-spacing: .06em; text-transform: uppercase; font-size: 12px; background: var(--bg-2); }
 
 /* ---------- shared buttons (dialogs) ---------- */
 .nav-btn {
@@ -252,7 +234,7 @@ kbd { border: 1.5px solid var(--outline); border-radius: 4px; padding: 0 4px; ba
 @keyframes plusOne { 0% { opacity: 0; transform: translateY(10px) scale(.6); } 25% { opacity: 1; transform: translateY(0) scale(1.15); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-18px); } }
 
 @media (max-height: 680px) {
-  :root { --dpad: clamp(40px, 11.5vw, 50px); }
+
   .subtitle { display: none; }
   .nav-btn { height: 38px; }
   .app { gap: 6px; }

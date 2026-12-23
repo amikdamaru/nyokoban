@@ -39,7 +39,7 @@ export class NyokobanApp {
     window.addEventListener('keydown', unlock);
     this.updateSoundBtn();
     bindInput({
-      arena: $('arena'), dpad: $('dpad'),
+      arena: $('arena'),
       onMove: (dir, o) => this.onMove(dir, o),
       onUndo: () => this.undo(),
       isActive: () => this.isActive(),
@@ -76,6 +76,8 @@ export class NyokobanApp {
       this.wasDeadlocked = game.deadlockedBoxes().length > 0;
       this.renderer.sync({ instant: true, deadBoxes: game.deadlockedBoxes() });
       this.renderer.animateEnter();
+      $('answerKey').hidden = true; // a new stage starts with its answer key hidden
+      $('showKeyBtn').textContent = 'Lihat Kunci Jawaban';
       this.updateHud();
       return true;
     } catch (e) {
@@ -222,8 +224,6 @@ export class NyokobanApp {
     const t = this.current?.tier.tier || 1;
     this.sel.tier = t;
     this.sel.page = Math.floor((this.current.stage - this.current.tier.firstStage) / PAGE);
-    $('answerKey').hidden = true;
-    $('showKeyBtn').textContent = 'Lihat Kunci Jawaban';
     this.openOverlay($('stageSelect'));
     await this.renderStageSelect();
     $('stageGrid').querySelector('.current')?.scrollIntoView({ block: 'center' });

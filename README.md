@@ -38,14 +38,13 @@ Installing a PWA, and offline mode, need a **secure origin**: HTTPS or `localhos
 
 | | |
 |---|---|
-| Swipe on the board | One move per swipe, however long the swipe |
-| D-pad | Tap for one move; hold to keep driving |
+| Swipe on the board | The only touch control: one move per swipe, however long the swipe |
 | Arrow keys / WASD | Move |
 | `Z` or `Ctrl+Z` | Undo |
 | UNDO / RESET (under the board) | Unlimited undo; reset asks for confirmation |
 | Speaker button (between UNDO and RESET) | Mute or unmute the music and sound effects |
-| "Stage N" (top right) | Opens the stage picker |
-| "Lihat Kunci Jawaban" (in the stage picker) | Shows the verified solution of the current stage, for example `Stage 1 : uRluur…` (uppercase letters are pushes) |
+| Crowns (left) / "Stage N" (right), under the title | Crown count / opens the stage picker |
+| "Lihat Kunci Jawaban" (bottom of the screen) | Shows the verified solution of the current stage, for example `Stage 1 : uRluur…` (uppercase letters are pushes) |
 
 ## How crowns and progress are saved
 

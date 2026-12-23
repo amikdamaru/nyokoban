@@ -71,15 +71,14 @@ await t('board fits inside arena; grid cells are square and sized to the map', a
   ok(r.b[0] <= r.a[0] && r.b[1] <= r.a[1], JSON.stringify(r));
   ok(Math.abs(r.b[0] - r.cols * r.cell) < 1 && Math.abs(r.b[1] - r.rows * r.cell) < 1, JSON.stringify(r));
 });
-await t('D-pad buttons are thumb sized (>= 44px)', async () => {
-  const s = await page.$eval('.dpad-btn.up', (e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; });
-  ok(s[0] >= 44 && s[1] >= 44, JSON.stringify(s));
-});
-await t('slim layout: no info bar / nav / ? button; header shows "Stage 1"; board uses the screen width', async () => {
-  const r = await app(() => ({ gone: ['infobar', 'stagenav'].every((c) => !document.querySelector('.' + c)) && !document.getElementById('aboutBtn') && !document.getElementById('nextBtn'),
+
+await t('layout: centred title, crowns + "Stage 1" row, no D-pad / info bar / nav; board uses the screen width', async () => {
+  const r = await app(() => ({ gone: ['infobar', 'stagenav', 'dpad', 'controls'].every((c) => !document.querySelector('.' + c)) && !document.getElementById('aboutBtn') && !document.getElementById('nextBtn') && !document.getElementById('dpad'),
+    centred: Math.abs((() => { const b = document.querySelector('.logo').getBoundingClientRect(); return b.x + b.width / 2; })() - innerWidth / 2) < 3,
+    row: (() => { const c = document.getElementById('crownChip').getBoundingClientRect(), s = document.getElementById('stageBtn').getBoundingClientRect(); return Math.abs(c.y - s.y) < 4 && c.x < s.x; })(),
     label: document.getElementById('stageBtn').textContent.replace(/\s+/g, ' ').trim(),
     bw: document.getElementById('board').offsetWidth, bh: document.getElementById('board').offsetHeight, iw: innerWidth }));
-  ok(r.gone, 'old elements still present'); ok(r.label.startsWith('Stage 1'), r.label);
+  ok(r.gone, 'old elements still present'); ok(r.label.startsWith('Stage 1'), r.label); ok(r.centred, 'title not centred'); ok(r.row, 'crown/stage row wrong');
   ok(r.bw >= r.iw - 20 || r.bh >= 400, 'board not using available space ' + JSON.stringify(r));
 });
 await page.screenshot({ path: path.join(SHOTS, 'mobile-stage1.png') });
@@ -241,7 +240,7 @@ await t('sound effects fire for each event (walk, push, push-on-target, undo, re
 await t('background music file is served and plays after a user gesture; sound toggle mutes it', async () => {
   const r = await app(async () => { const res = await fetch('public/assets/audio/bgm.mp3'); return { ok: res.ok, size: (await res.arrayBuffer()).byteLength }; });
   ok(r.ok && r.size > 1e6, JSON.stringify(r));
-  await page.tap('#dpad .dpad-btn.up').catch(() => {}); await sleep(600); await idle();
+  await page.tap('#arena'); await sleep(600); await idle();
   const playing = await app(() => !window.nyokoban.audio.bgm.paused);
   ok(playing, 'bgm not playing after gesture');
   await page.click('#soundBtn'); await sleep(100);
@@ -251,32 +250,25 @@ await t('background music file is served and plays after a user gesture; sound t
   while ((await state()).moves) await press('KeyZ');
 });
 await t('answer key: hidden until "Lihat Kunci Jawaban" is tapped, then shows "Stage N : <solution>"', async () => {
-  await page.click('#stageBtn'); await page.waitForSelector('#stageSelect:not([hidden])');
   ok(await page.$eval('#answerKey', (e) => e.hidden), 'key visible before tapping');
+  ok(!(await page.$('#stageSelect #showKeyBtn')), 'answer key should live under the board, not in the modal');
   ok((await page.$eval('#showKeyBtn', (e) => e.textContent)) === 'Lihat Kunci Jawaban');
   await page.click('#showKeyBtn');
   await page.waitForFunction(() => /^Stage \d+ : [udlrUDLR]+$/.test(document.getElementById('answerText').textContent), { timeout: 3000 });
   const txt = await page.$eval('#answerText', (e) => e.textContent);
   const s = await state();
   ok(txt === `Stage ${s.stage} : ${sols.get(s.key.split(':')[1])}`, txt);
+  const lay = await app(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth,
+    undoH: document.getElementById('undoBtn').getBoundingClientRect().height,
+    keyBorder: getComputedStyle(document.getElementById('answerKey')).borderTopWidth }));
+  ok(lay.sw <= lay.iw, 'answer key widens the page ' + JSON.stringify(lay));
+  ok(lay.undoH >= 30 && lay.keyBorder === '2px', 'buttons/answer box unstyled ' + JSON.stringify(lay));
   await page.screenshot({ path: path.join(SHOTS, 'mobile-answer-key.png') });
   await page.click('#showKeyBtn'); ok(await page.$eval('#answerKey', (e) => e.hidden), 'hide failed');
-  await page.click('#stageClose');
 });
 
 console.log('Touch input');
-await t('D-pad tap = exactly one move', async () => {
-  const dirs = ['up', 'down', 'left', 'right'];
-  let found = false;
-  for (const d of dirs) {
-    const b = await state();
-    await page.tap(`.dpad-btn.${d}`); await sleep(60); await idle();
-    const a = await state();
-    ok(a.moves - b.moves <= 1, 'tap produced more than one move');
-    if (a.moves === b.moves + 1) { found = true; break; }
-  }
-  ok(found, 'no D-pad move happened');
-});
+
 await t('long swipe on the board = exactly one move', async () => {
   const box = await page.$eval('#arena', (e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
   const tried = [[0, -1], [0, 1], [-1, 0], [1, 0]];

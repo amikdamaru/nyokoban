@@ -18,23 +18,23 @@
 </head>
 <body>
   <div id="app" class="app" aria-busy="true">
-    <!-- Header: logo, crowns, stage selector -->
+    <!-- Header: centred title, then crowns (left) and stage selector (right) -->
     <header class="topbar">
       <div class="brand">
         <h1 class="logo">NYOKOBAN</h1>
         <p class="subtitle">Industrial Warehouse Puzzle</p>
       </div>
-      <div class="top-actions">
+    </header>
+    <div class="statusbar">
         <button class="crown-chip" id="crownChip" type="button" aria-label="Crowns earned">
           <img src="public/assets/ui/crown.svg" alt="" width="26" height="22">
           <span id="crownCount">0</span>
         </button>
         <button class="stage-btn" id="stageBtn" type="button" aria-label="Select stage">Stage <b id="stageNum">–</b></button>
-      </div>
-    </header>
+    </div>
 
     <!-- Arena -->
-    <main class="arena" id="arena" aria-label="Game board">
+    <main class="arena" id="arena" aria-label="Game board — swipe to drive">
       <div class="board" id="board">
         <canvas id="staticLayer"></canvas>
         <div class="sprites" id="sprites"></div>
@@ -45,7 +45,7 @@
       <div class="loading" id="loading">Loading warehouse…</div>
     </main>
 
-    <!-- Undo / Reset: small text buttons right under the board, away from the D-pad -->
+    <!-- Undo / sound / Reset right under the board -->
     <div class="board-actions" id="boardActions">
       <button class="text-btn undo" id="undoBtn" type="button" aria-label="Undo (Z)">UNDO</button>
       <button class="sound-btn" id="soundBtn" type="button" aria-label="Sound on">
@@ -54,14 +54,12 @@
       <button class="text-btn reset" id="resetBtn" type="button" aria-label="Reset stage">RESET</button>
     </div>
 
-    <!-- D-pad -->
-    <section class="controls">
-      <div class="dpad" id="dpad" role="group" aria-label="Direction pad">
-        <button type="button" class="dpad-btn up" data-dir="up" aria-label="Up"><i></i></button>
-        <button type="button" class="dpad-btn left" data-dir="left" aria-label="Left"><i></i></button>
-        <span class="dpad-hub" aria-hidden="true"></span>
-        <button type="button" class="dpad-btn right" data-dir="right" aria-label="Right"><i></i></button>
-        <button type="button" class="dpad-btn down" data-dir="down" aria-label="Down"><i></i></button>
+    <!-- Answer key (hidden until requested) -->
+    <section class="keybar">
+      <button type="button" class="text-btn key" id="showKeyBtn">Lihat Kunci Jawaban</button>
+      <div class="answer-key" id="answerKey" hidden>
+        <p class="answer-text" id="answerText"></p>
+        <p class="answer-legend">u/d/l/r = atas/bawah/kiri/kanan · huruf besar = mendorong kotak</p>
       </div>
     </section>
 
@@ -117,13 +115,6 @@
       <div class="tier-tabs" id="tierTabs" role="tablist"></div>
       <div class="page-tabs" id="pageTabs"></div>
       <div class="stage-grid" id="stageGrid"></div>
-      <div class="stage-foot">
-        <button type="button" class="nav-btn" id="showKeyBtn">Lihat Kunci Jawaban</button>
-      </div>
-      <div class="answer-key" id="answerKey" hidden>
-        <p class="answer-text" id="answerText"></p>
-        <p class="answer-legend">u/d/l/r = atas/bawah/kiri/kanan · huruf besar = mendorong kotak</p>
-      </div>
       <p class="attribution">Tight warehouse levels generated for NYOKOBAN — every stage verified solvable.</p>
     </div>
   </div>
@@ -135,7 +126,7 @@
       <p class="muted">Industrial Warehouse Puzzle</p>
       <p>Drive the bulldozer and push every crate onto a target. Crates can only be pushed, one at a time — never pulled.</p>
       <ul class="howto">
-        <li><b>Mobile:</b> swipe on the board or use the D-pad.</li>
+        <li><b>Mobile:</b> swipe on the board — one swipe, one move.</li>
         <li><b>Keyboard:</b> Arrow keys / WASD, <kbd>Z</kbd> or <kbd>Ctrl</kbd>+<kbd>Z</kbd> to undo.</li>
         <li>👑 One crown for each different stage you complete.</li>
         <li>Rooms are tight: think before every push — many pushes cannot be undone except with Undo.</li>
