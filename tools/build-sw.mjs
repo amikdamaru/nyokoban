@@ -12,7 +12,7 @@ const walk = (dir) => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true
 const files = [
   'index.html', 'manifest.webmanifest',
   ...walk('src').filter((f) => /\.(js|css)$/.test(f) && f !== 'src/version.js'),
-  ...walk('public').filter((f) => /\.(png|svg|json|webp)$/.test(f)),
+  ...walk('public').filter((f) => /\.(png|svg|json|webp|mp3)$/.test(f)),
 ].sort();
 
 const hash = crypto.createHash('sha256');
@@ -56,7 +56,21 @@ self.addEventListener('fetch', (event) => {
       return (await cache.match('./index.html')) || (await cache.match('./')) || fetch(req);
     }
     const hit = await cache.match(req, { ignoreSearch: true });
-    if (hit) return hit;
+    if (hit) {
+      // audio elements ask for byte ranges: answer from the cached full file with a 206
+      const range = req.headers.get('range');
+      if (range) {
+        const m = /bytes=(\\d*)-(\\d*)/.exec(range);
+        const buf = await hit.arrayBuffer();
+        const start = m && m[1] ? Number(m[1]) : 0;
+        const end = m && m[2] ? Math.min(Number(m[2]), buf.byteLength - 1) : buf.byteLength - 1;
+        return new Response(buf.slice(start, end + 1), { status: 206, headers: {
+          'Content-Type': hit.headers.get('Content-Type') || 'audio/mpeg',
+          'Content-Range': 'bytes ' + start + '-' + end + '/' + buf.byteLength,
+          'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' } });
+      }
+      return hit;
+    }
     try {
       return await fetch(req);
     } catch (e) {

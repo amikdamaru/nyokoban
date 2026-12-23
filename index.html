@@ -48,6 +48,9 @@
     <!-- Undo / Reset: small text buttons right under the board, away from the D-pad -->
     <div class="board-actions" id="boardActions">
       <button class="text-btn undo" id="undoBtn" type="button" aria-label="Undo (Z)">UNDO</button>
+      <button class="sound-btn" id="soundBtn" type="button" aria-label="Sound on">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10"/><path class="mute" d="M16 9l5 6M21 9l-5 6"/></svg>
+      </button>
       <button class="text-btn reset" id="resetBtn" type="button" aria-label="Reset stage">RESET</button>
     </div>
 
@@ -115,7 +118,11 @@
       <div class="page-tabs" id="pageTabs"></div>
       <div class="stage-grid" id="stageGrid"></div>
       <div class="stage-foot">
-        <button type="button" class="nav-btn" id="jumpCurrent">Go to newest unlocked</button>
+        <button type="button" class="nav-btn" id="showKeyBtn">Lihat Kunci Jawaban</button>
+      </div>
+      <div class="answer-key" id="answerKey" hidden>
+        <p class="answer-text" id="answerText"></p>
+        <p class="answer-legend">u/d/l/r = atas/bawah/kiri/kanan · huruf besar = mendorong kotak</p>
       </div>
       <p class="attribution">Tight warehouse levels generated for NYOKOBAN — every stage verified solvable.</p>
     </div>

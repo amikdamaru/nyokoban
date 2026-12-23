@@ -41,6 +41,15 @@ To regenerate the PNGs from `reference/`, run `npm run assets` (script: `tools/p
 | `public/assets/ui/apple-touch-icon.png` | iOS home-screen icon | 180×180, 19 KB | Same composite |
 | `public/assets/ui/favicon-48.png` | Browser tab icon | 48×48, 3 KB | Same composite |
 
+## Audio
+
+| File / source | Purpose | Notes |
+|---|---|---|
+| `public/assets/audio/bgm.mp3` | Looping background music (volume 35 %) | Provided by the project owner (no licence required). About 3.0 MB, precached for offline play. Starts on the first tap or key press, because browsers block autoplay. Pauses when the app is hidden. |
+| `src/audio.js` (Web Audio synthesis, no files) | Sound effects | Walk: low engine putt. Push: wood scrape and thud. Push onto a target: thud and two-note clink. Win: rising arpeggio and sparkle. Deadlock (only when one first appears): descending "uh-oh". Reset: downward whoosh. Undo: upward blip. |
+
+A speaker button between UNDO and RESET mutes and unmutes all sound. The choice is saved in `localStorage` under `nyokoban.settings.v1`.
+
 ## Drawn in code (no bitmap)
 
 | Element | Where | Notes |

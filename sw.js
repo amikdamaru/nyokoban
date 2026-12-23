@@ -2,12 +2,13 @@
 // Precaches the whole game (shell, code, assets, all 4200 levels) for offline play.
 // The cache name contains a content hash: any change produces a new worker and cache,
 // old caches are deleted on activate, so an outdated version is never kept around.
-const VERSION = 'a352e4dc1e';
+const VERSION = 'd32f7bdb34';
 const CACHE = 'nyokoban-' + VERSION;
 const PRECACHE = [
   "./",
   "index.html",
   "manifest.webmanifest",
+  "public/assets/audio/bgm.mp3",
   "public/assets/boxes/crate-on-target.png",
   "public/assets/boxes/crate.png",
   "public/assets/decorations/hazard-stripe.svg",
@@ -24,6 +25,16 @@ const PRECACHE = [
   "public/assets/walls/wall-plate.png",
   "public/assets/walls/wall-vertical.png",
   "public/levels/index.json",
+  "public/levels/solutions-1.json",
+  "public/levels/solutions-10.json",
+  "public/levels/solutions-2.json",
+  "public/levels/solutions-3.json",
+  "public/levels/solutions-4.json",
+  "public/levels/solutions-5.json",
+  "public/levels/solutions-6.json",
+  "public/levels/solutions-7.json",
+  "public/levels/solutions-8.json",
+  "public/levels/solutions-9.json",
   "public/levels/tier-1.json",
   "public/levels/tier-10.json",
   "public/levels/tier-2.json",
@@ -35,6 +46,7 @@ const PRECACHE = [
   "public/levels/tier-8.json",
   "public/levels/tier-9.json",
   "src/app.js",
+  "src/audio.js",
   "src/core/engine.js",
   "src/core/level.js",
   "src/input.js",
@@ -73,7 +85,21 @@ self.addEventListener('fetch', (event) => {
       return (await cache.match('./index.html')) || (await cache.match('./')) || fetch(req);
     }
     const hit = await cache.match(req, { ignoreSearch: true });
-    if (hit) return hit;
+    if (hit) {
+      // audio elements ask for byte ranges: answer from the cached full file with a 206
+      const range = req.headers.get('range');
+      if (range) {
+        const m = /bytes=(\d*)-(\d*)/.exec(range);
+        const buf = await hit.arrayBuffer();
+        const start = m && m[1] ? Number(m[1]) : 0;
+        const end = m && m[2] ? Math.min(Number(m[2]), buf.byteLength - 1) : buf.byteLength - 1;
+        return new Response(buf.slice(start, end + 1), { status: 206, headers: {
+          'Content-Type': hit.headers.get('Content-Type') || 'audio/mpeg',
+          'Content-Range': 'bytes ' + start + '-' + end + '/' + buf.byteLength,
+          'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' } });
+      }
+      return hit;
+    }
     try {
       return await fetch(req);
     } catch (e) {

@@ -215,6 +215,53 @@ await t('deadlock warning appears for a provable deadlock and clears after undo'
   while ((await state()).moves) await press('KeyZ');
 });
 
+console.log('Audio & answer key');
+await t('sound effects fire for each event (walk, push, push-on-target, undo, reset, deadlock, win)', async () => {
+  // record calls to the audio manager
+  await app(() => { const a = window.nyokoban.audio; window.__sfx = []; for (const k of ['move', 'push', 'pushTarget', 'win', 'deadlock', 'reset', 'undo']) { const f = a[k].bind(a); a[k] = () => { window.__sfx.push(k); f(); }; } });
+  await app(() => window.nyokoban.loadStage(1)); await idle();
+  const sol = sols.get('NYK-0001');
+  for (const ch of sol) { await page.keyboard.press(KEY[ch]); await idle(); }
+  await page.waitForSelector('#victory:not([hidden])', { timeout: 3000 });
+  let ev = await app(() => window.__sfx.splice(0));
+  const walks = [...sol].filter((c) => c === c.toLowerCase()).length;
+  ok(ev.filter((x) => x === 'move').length === walks, 'walk sounds ' + ev.filter((x) => x === 'move').length + ' vs ' + walks);
+  ok(ev.includes('push') && ev.includes('pushTarget') && ev.at(-1) === 'win', 'push/target/win: ' + ev.slice(-5).join(','));
+  ok(ev.filter((x) => x === 'push').length + ev.filter((x) => x === 'pushTarget').length === sol.length - walks, 'push count');
+  await page.click('#replayBtn'); await ready(); await idle();
+  for (const k of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) { await press(k); if ((await state()).moves) break; }
+  ok((await state()).moves === 1, 'no valid move for undo test');
+  await press('KeyZ');
+  await page.click('#resetBtn'); await page.click('#resetConfirm'); await sleep(50);
+  ev = await app(() => window.__sfx.splice(0));
+  ok(ev.includes('undo') && ev.includes('reset'), 'undo/reset: ' + ev.join(','));
+});
+await t('background music file is served and plays after a user gesture; sound toggle mutes it', async () => {
+  const r = await app(async () => { const res = await fetch('public/assets/audio/bgm.mp3'); return { ok: res.ok, size: (await res.arrayBuffer()).byteLength }; });
+  ok(r.ok && r.size > 1e6, JSON.stringify(r));
+  await page.tap('#dpad .dpad-btn.up').catch(() => {}); await sleep(600); await idle();
+  const playing = await app(() => !window.nyokoban.audio.bgm.paused);
+  ok(playing, 'bgm not playing after gesture');
+  await page.click('#soundBtn'); await sleep(100);
+  ok(await app(() => window.nyokoban.audio.bgm.paused && !window.nyokoban.audio.enabled), 'mute did not pause');
+  await page.click('#soundBtn'); await sleep(300);
+  ok(await app(() => window.nyokoban.audio.enabled), 'unmute failed');
+  while ((await state()).moves) await press('KeyZ');
+});
+await t('answer key: hidden until "Lihat Kunci Jawaban" is tapped, then shows "Stage N : <solution>"', async () => {
+  await page.click('#stageBtn'); await page.waitForSelector('#stageSelect:not([hidden])');
+  ok(await page.$eval('#answerKey', (e) => e.hidden), 'key visible before tapping');
+  ok((await page.$eval('#showKeyBtn', (e) => e.textContent)) === 'Lihat Kunci Jawaban');
+  await page.click('#showKeyBtn');
+  await page.waitForFunction(() => /^Stage \d+ : [udlrUDLR]+$/.test(document.getElementById('answerText').textContent), { timeout: 3000 });
+  const txt = await page.$eval('#answerText', (e) => e.textContent);
+  const s = await state();
+  ok(txt === `Stage ${s.stage} : ${sols.get(s.key.split(':')[1])}`, txt);
+  await page.screenshot({ path: path.join(SHOTS, 'mobile-answer-key.png') });
+  await page.click('#showKeyBtn'); ok(await page.$eval('#answerKey', (e) => e.hidden), 'hide failed');
+  await page.click('#stageClose');
+});
+
 console.log('Touch input');
 await t('D-pad tap = exactly one move', async () => {
   const dirs = ['up', 'down', 'left', 'right'];
@@ -267,7 +314,7 @@ await t('manifest is valid and installable-shaped', async () => {
   ok(m.j.name === 'NYOKOBAN' && m.j.short_name === 'NYOKOBAN' && m.j.display === 'standalone' && m.j.start_url, JSON.stringify(m.j));
   ok(m.j.icons.some((i) => i.sizes === '192x192') && m.j.icons.some((i) => i.sizes === '512x512') && m.j.icons.some((i) => i.purpose === 'maskable'));
 });
-await t('service worker registered, controlling, and has precached all 4200 levels', async () => {
+await t('service worker registered, controlling, and has precached all levels and answer keys', async () => {
   await page.waitForFunction(() => navigator.serviceWorker.controller || false, { timeout: 15000 }).catch(() => {});
   if (!(await app(() => !!navigator.serviceWorker.controller))) { await page.reload({ waitUntil: 'load' }); await ready(); }
   const r = await app(async () => {
@@ -277,7 +324,7 @@ await t('service worker registered, controlling, and has precached all 4200 leve
     const reqs = (await c.keys()).map((q) => new URL(q.url).pathname);
     return { active: !!reg.active, controlled: !!navigator.serviceWorker.controller, n: reqs.length, levels: reqs.filter((p) => p.includes('/public/levels/')).length };
   });
-  ok(r.active && r.controlled && true && r.levels === LEVEL_INDEX.tiers.length + 1 && r.n > 30, JSON.stringify(r));
+  ok(r.active && r.controlled && true && r.levels === LEVEL_INDEX.tiers.length * 2 + 1 && r.n > 30, JSON.stringify(r));
 });
 await t('installability: Chrome reports no manifest errors', async () => {
   const cdp = await page.createCDPSession();

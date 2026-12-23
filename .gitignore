@@ -4,3 +4,6 @@ tools/.e2e-report.json
 tools/.gen-log.txt
 # dev-only data (raw Emulated dataset, generated levels + solutions) stays local
 dataset/
+# original upload; the game uses public/assets/audio/bgm.mp3
+/audio.mp3
+tools/.validate-log.txt

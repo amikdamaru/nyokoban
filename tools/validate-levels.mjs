@@ -5,7 +5,8 @@
 //   3. a fresh, independent forward search from the shipped map finds a solution again,
 //      with exactly the stored optimal push count, and that solution also solves it in the engine
 //   4. the in-game deadlock warning never fires along the solution (no false alarms)
-//   5. no duplicate maps; no solutions inside public/levels
+//   5. no duplicate maps; maps files carry no solutions
+//   6. the shipped answer key (public/levels/solutions-<n>.json) is identical to the verified solution
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,6 +29,7 @@ const t0 = Date.now();
 
 for (const t of index.tiers) {
   const data = JSON.parse(fs.readFileSync(path.join(LV, t.file), 'utf8'));
+  const shippedKey = JSON.parse(fs.readFileSync(path.join(LV, `solutions-${t.tier}.json`), 'utf8')).solutions;
   for (const lv of data.levels) {
     st.total++;
     if ('solution' in lv || 'moves' in lv) failures.push(`${lv.id}: solution leaked into public data`);
@@ -41,6 +43,8 @@ for (const t of index.tiers) {
     // 2. stored solution in the real engine
     const ref = sols.get(lv.id);
     const g = new SokobanGame(lv.rows);
+    if (shippedKey[lv.id] !== ref?.moves) failures.push(`${lv.id}: shipped answer key differs from the verified solution`);
+    else st.keyOk = (st.keyOk || 0) + 1;
     if (ref && g.replay(ref.moves) && g.isSolved()) st.replayOk++;
     else { failures.push(`${lv.id}: stored solution does not solve the level`); continue; }
 
@@ -70,7 +74,7 @@ for (const t of index.tiers) {
 const q = (a, p) => { const s = a.slice().sort((x, y) => x - y); return +s[Math.floor(p * (s.length - 1))].toFixed(2); };
 console.log(JSON.stringify({
   total: st.total, structural: st.structural, storedSolutionSolves: st.replayOk, independentSearchSolves: st.resolvedOk,
-  optimalPushesMatch: st.optimalMatch, deadlockFalseAlarms: st.deadlockFalseAlarm, duplicates: st.duplicates,
+  optimalPushesMatch: st.optimalMatch, shippedAnswerKeyMatches: st.keyOk || 0, deadlockFalseAlarms: st.deadlockFalseAlarm, duplicates: st.duplicates,
   boxesPerLevel: st.boxes, optimalPushes: { min: q(st.pushes, 0), median: q(st.pushes, 0.5), max: q(st.pushes, 1) },
   floorPerBox: { min: q(st.floorPerBox, 0), median: q(st.floorPerBox, 0.5), max: q(st.floorPerBox, 1) },
   mapSide: st.size, seconds: (Date.now() - t0) / 1000,

@@ -1,6 +1,7 @@
 // Build game level files from the generated set.
 //   input : dataset/generated/levels.json   (from tools/generate-levels.mjs, ordered easiest -> hardest)
-//   output: public/levels/index.json + public/levels/tier-<n>.json   (no solutions shipped)
+//   output: public/levels/index.json + public/levels/tier-<n>.json (maps only)
+//           public/levels/solutions-<n>.json (answer keys, loaded only when the player taps "Lihat Kunci Jawaban")
 //           dataset/generated/solutions.txt (dev only, used by the validator)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -37,6 +38,9 @@ for (let t = 0; t * PER_TIER < levels.length; t++) {
   });
   const file = `tier-${t + 1}.json`;
   fs.writeFileSync(path.join(OUT, file), JSON.stringify({ tier: t + 1, levels: recs }));
+  const key = {};
+  slice.forEach((lv, i) => { key[recs[i].id] = lv.solution; });
+  fs.writeFileSync(path.join(OUT, `solutions-${t + 1}.json`), JSON.stringify({ tier: t + 1, solutions: key }));
   const bs = recs.map((r) => r.b), ps = recs.map((r) => r.opt);
   index.tiers.push({ tier: t + 1, file, count: recs.length, firstStage: t * PER_TIER + 1,
     boxes: [Math.min(...bs), Math.max(...bs)], pushes: [Math.min(...ps), Math.max(...ps)] });

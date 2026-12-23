@@ -34,6 +34,20 @@ export class LevelLibrary {
     return { stage, tier: t, level };
   }
 
+  /** Reference solution (LURD string) of a level; loaded only when the player asks for it. */
+  async solution(tierNo, id) {
+    if (!this.solutions) this.solutions = new Map();
+    if (!this.solutions.has(tierNo)) {
+      const p = fetch(BASE + `solutions-${tierNo}.json`).then((r) => { if (!r.ok) throw new Error('no solutions'); return r.json(); });
+      this.solutions.set(tierNo, p);
+      p.catch(() => this.solutions.delete(tierNo));
+    }
+    const data = await this.solutions.get(tierNo);
+    const s = data.solutions[id];
+    if (!s) throw new Error('missing solution');
+    return s;
+  }
+
   /** Stage keys for a tier (for stage-select completion marks). */
   async keysOfTier(tierNo) {
     const data = await this.loadTier(tierNo);

@@ -42,7 +42,10 @@ Installing a PWA, and offline mode, need a **secure origin**: HTTPS or `localhos
 | D-pad | Tap for one move; hold to keep driving |
 | Arrow keys / WASD | Move |
 | `Z` or `Ctrl+Z` | Undo |
-| Undo / Reset buttons | Unlimited undo; reset asks for confirmation |
+| UNDO / RESET (under the board) | Unlimited undo; reset asks for confirmation |
+| Speaker button (between UNDO and RESET) | Mute or unmute the music and sound effects |
+| "Stage N" (top right) | Opens the stage picker |
+| "Lihat Kunci Jawaban" (in the stage picker) | Shows the verified solution of the current stage, for example `Stage 1 : uRluur…` (uppercase letters are pushes) |
 
 ## How crowns and progress are saved
 
@@ -104,7 +107,7 @@ So the game now ships its own generated set.
 - Median 5.6 floor cells per crate.
 - Along the optimal line, a median of about 47% of available pushes are fatal.
 
-Solutions stay in `dataset/generated/` (dev only, not served). `public/levels/` contains only the maps.
+The maps (`tier-<n>.json`) contain no solutions. The answer keys are shipped in separate files (`solutions-<n>.json`) and are only downloaded when the player taps **Lihat Kunci Jawaban**. `npm run validate` checks that every shipped key matches the verified solution.
 
 The raw Emulated dataset and its old scripts are kept in `dataset/raw/` and `tools/legacy/` for reference. They are not shipped.
 

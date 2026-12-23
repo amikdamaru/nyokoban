@@ -4,6 +4,7 @@ import { BoardRenderer, preloadImages } from './render.js';
 import { bindInput } from './input.js';
 import { ProgressStore } from './storage.js';
 import { LevelLibrary } from './levels.js';
+import { AudioManager } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
 const PAGE = 100; // stages per page in the stage selector
@@ -21,6 +22,8 @@ export class NyokobanApp {
     this.overlays = new Set();
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     this.sel = { tier: 1, page: 0 };
+    this.audio = new AudioManager();
+    this.wasDeadlocked = false; // play the deadlock sound only when a deadlock first appears
   }
 
   get moveMs() { return this.reducedMotion.matches ? 0 : 120; }
@@ -30,6 +33,11 @@ export class NyokobanApp {
     this.store = new ProgressStore(window.localStorage, this.lib.total);
     this.renderer = new BoardRenderer({ arena: $('arena'), board: $('board'), canvas: $('staticLayer'), sprites: $('sprites') });
     this.bindUi();
+    // audio may only start after a user gesture (autoplay policy)
+    const unlock = () => this.audio.unlock();
+    window.addEventListener('pointerdown', unlock, { passive: true });
+    window.addEventListener('keydown', unlock);
+    this.updateSoundBtn();
     bindInput({
       arena: $('arena'), dpad: $('dpad'),
       onMove: (dir, o) => this.onMove(dir, o),
@@ -65,6 +73,7 @@ export class NyokobanApp {
       if (!restore || !this.store.inProgressFor(rec.level.key)) this.store.saveInProgress(rec.level.key, '');
       this.store.setLastPlayed(stage);
       this.renderer.setGame(game);
+      this.wasDeadlocked = game.deadlockedBoxes().length > 0;
       this.renderer.sync({ instant: true, deadBoxes: game.deadlockedBoxes() });
       this.renderer.animateEnter();
       this.updateHud();
@@ -85,7 +94,11 @@ export class NyokobanApp {
     if (this.busy) { if (!repeat) this.queued = dir; return; }
     const r = this.game.move(dir);
     if (!r) return; // invalid move: no state change, no move count
-    this.afterChange(r.boxId !== -1 && this.game.targetMask[r.boxTo] ? r.boxId : -1);
+    const onTarget = r.boxId !== -1 && this.game.targetMask[r.boxTo];
+    if (r.boxId === -1) this.audio.move();
+    else if (onTarget) this.audio.pushTarget();
+    else this.audio.push();
+    this.afterChange(onTarget ? r.boxId : -1);
   }
 
   undo() {
@@ -93,12 +106,15 @@ export class NyokobanApp {
     const r = this.game.undo();
     if (!r) return;
     this.queued = null;
+    this.audio.undo();
     this.afterChange(-1);
   }
 
   afterChange(placedBox) {
     this.busy = true;
     const dead = this.game.deadlockedBoxes();
+    if (dead.length && !this.wasDeadlocked) this.audio.deadlock();
+    this.wasDeadlocked = dead.length > 0;
     this.renderer.sync({ placedBox, deadBoxes: dead });
     this.store.saveInProgress(this.current.level.key, this.game.historyString());
     this.updateHud(dead);
@@ -124,6 +140,8 @@ export class NyokobanApp {
     this.busy = false;
     this.queued = null;
     this.store.saveInProgress(this.current.level.key, '');
+    this.audio.reset();
+    this.wasDeadlocked = this.game.deadlockedBoxes().length > 0;
     this.renderer.sync({ instant: true, deadBoxes: [] });
     this.renderer.animateFlash();
     this.updateHud();
@@ -134,6 +152,7 @@ export class NyokobanApp {
     this.won = true;
     const { stage, level } = this.current;
     const res = this.store.complete(stage, level.key);
+    this.audio.win();
     this.updateCrowns(res.firstTime);
     this.updateHud();
     const last = stage >= this.lib.total;
@@ -166,6 +185,29 @@ export class NyokobanApp {
     $('deadlockToast').hidden = !(dead.length && !this.won);
   }
 
+  updateSoundBtn() {
+    const b = $('soundBtn');
+    b.classList.toggle('off', !this.audio.enabled);
+    b.setAttribute('aria-label', this.audio.enabled ? 'Sound on (tap to mute)' : 'Sound off (tap to unmute)');
+    b.setAttribute('aria-pressed', String(this.audio.enabled));
+  }
+
+  /** Answer key for the stage being played (loaded on demand, hidden until requested). */
+  async toggleAnswerKey() {
+    const box = $('answerKey'), btn = $('showKeyBtn');
+    if (!box.hidden) { box.hidden = true; btn.textContent = 'Lihat Kunci Jawaban'; return; }
+    const { stage, level, tier } = this.current;
+    box.hidden = false;
+    btn.textContent = 'Sembunyikan Kunci Jawaban';
+    $('answerText').textContent = 'Memuat…';
+    try {
+      const moves = await this.lib.solution(tier.tier, level.id);
+      $('answerText').textContent = `Stage ${stage} : ${moves}`;
+    } catch {
+      $('answerText').textContent = `Stage ${stage} : kunci jawaban tidak tersedia.`;
+    }
+  }
+
   updateCrowns(animate) {
     $('crownCount').textContent = this.store.crowns;
     $('crownChip').setAttribute('aria-label', `${this.store.crowns} crowns earned`);
@@ -180,6 +222,8 @@ export class NyokobanApp {
     const t = this.current?.tier.tier || 1;
     this.sel.tier = t;
     this.sel.page = Math.floor((this.current.stage - this.current.tier.firstStage) / PAGE);
+    $('answerKey').hidden = true;
+    $('showKeyBtn').textContent = 'Lihat Kunci Jawaban';
     this.openOverlay($('stageSelect'));
     await this.renderStageSelect();
     $('stageGrid').querySelector('.current')?.scrollIntoView({ block: 'center' });
@@ -255,10 +299,8 @@ export class NyokobanApp {
       this.closeOverlay($('stageSelect'));
       await this.loadStage(Number(b.dataset.stage));
     });
-    $('jumpCurrent').addEventListener('click', async () => {
-      this.closeOverlay($('stageSelect'));
-      await this.loadStage(this.store.data.highestUnlocked, { restore: true });
-    });
+    $('showKeyBtn').addEventListener('click', () => this.toggleAnswerKey());
+    $('soundBtn').addEventListener('click', () => { this.audio.setEnabled(!this.audio.enabled); this.updateSoundBtn(); });
     $('replayBtn').addEventListener('click', async () => {
       this.closeOverlay($('victory'));
       await this.loadStage(this.current.stage);

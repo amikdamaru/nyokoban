@@ -120,12 +120,27 @@ button:focus-visible { outline: 3px solid #3B82F6; outline-offset: 2px; }
 
 /* ---------- controls ---------- */
 .controls { padding-top: 10px; display: flex; align-items: center; justify-content: center; gap: clamp(10px, 4vw, 28px); }
-.board-actions { justify-self: center; width: 100%; display: flex; justify-content: space-between; gap: 12px; margin-top: -2px; }
+.board-actions { justify-self: center; width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: -2px; }
 .text-btn {
   min-width: 96px; height: 32px; padding: 0 14px; border-radius: 8px; background: #fff;
   border: 2px solid var(--outline); font-weight: 800; font-size: 13px; letter-spacing: .1em;
 }
 .text-btn.reset { color: #C0392B; border-color: #C0392B; background: #FFF5F3; }
+.sound-btn {
+  width: 36px; height: 32px; border-radius: 8px; border: 2px solid var(--outline); background: #fff; padding: 0;
+  display: grid; place-items: center; flex: none;
+}
+.sound-btn svg { width: 20px; height: 20px; fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.sound-btn .spk { fill: var(--ink); }
+.sound-btn .mute { display: none; stroke: #C0392B; }
+.sound-btn.off .wave { display: none; }
+.sound-btn.off .mute { display: inline; }
+.answer-key { margin-top: 10px; background: #fff; border: 2px solid var(--outline); border-radius: 10px; padding: 8px 10px; }
+.answer-text {
+  margin: 0 !important; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; font-weight: 700;
+  line-height: 1.5; word-break: break-all; user-select: text; -webkit-user-select: text;
+}
+.answer-legend { margin: 4px 0 0 !important; font-size: 11px; color: #7A7070; }
 .text-btn:active { transform: translateY(1px); background: var(--bg-2); }
 .dpad {
   display: grid; grid-template: repeat(3, var(--dpad)) / repeat(3, var(--dpad)); gap: 0;
