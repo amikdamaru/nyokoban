@@ -100,11 +100,9 @@ export class AudioManager {
     this.noise({ dur: 0.06, gain: 0.05, type: 'lowpass', freq: 500 });
   }
 
-  /** Crate pushed onto plain floor: wooden scrape + thud. */
+  /** Crate pushed onto plain floor: same engine "putt" as a normal move (by request). */
   push() {
-    if (!this.ready()) return;
-    this.noise({ dur: 0.13, gain: 0.12, type: 'bandpass', freq: 520, to: 380, q: 2.5 });
-    this.tone({ freq: 120, to: 65, dur: 0.12, type: 'triangle', gain: 0.18 });
+    this.move();
   }
 
   /** Crate lands on a target: thud + bright two-note "clink". */

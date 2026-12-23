@@ -225,7 +225,9 @@ await t('sound effects fire for each event (walk, push, push-on-target, undo, re
   await page.waitForSelector('#victory:not([hidden])', { timeout: 3000 });
   let ev = await app(() => window.__sfx.splice(0));
   const walks = [...sol].filter((c) => c === c.toLowerCase()).length;
-  ok(ev.filter((x) => x === 'move').length === walks, 'walk sounds ' + ev.filter((x) => x === 'move').length + ' vs ' + walks);
+  // a plain push deliberately plays the same sound as walking (push() -> move())
+  const plainPushes = ev.filter((x) => x === 'push').length;
+  ok(ev.filter((x) => x === 'move').length === walks + plainPushes, 'walk sounds ' + ev.filter((x) => x === 'move').length + ' vs ' + (walks + plainPushes));
   ok(ev.includes('push') && ev.includes('pushTarget') && ev.at(-1) === 'win', 'push/target/win: ' + ev.slice(-5).join(','));
   ok(ev.filter((x) => x === 'push').length + ev.filter((x) => x === 'pushTarget').length === sol.length - walks, 'push count');
   await page.click('#replayBtn'); await ready(); await idle();
