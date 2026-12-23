@@ -42,7 +42,7 @@ button:focus-visible { outline: 3px solid #3B82F6; outline-offset: 2px; }
 /* ---------- header ---------- */
 .topbar {
   margin: 0 6px; text-align: center;
-  padding-bottom: 10px; position: relative;
+  padding: 12px 0 10px; position: relative;
 }
 .statusbar { margin: 2px 6px 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .topbar::after { /* hazard stripe accent */
@@ -109,7 +109,9 @@ button:focus-visible { outline: 3px solid #3B82F6; outline-offset: 2px; }
 .no-anim .sprite, .no-anim .sprite > i { transition: none !important; }
 
 .toast {
-  position: absolute; left: 50%; top: 4px; transform: translateX(-50%); width: max-content; max-width: 94%;
+  position: absolute; left: 50%; width: max-content; max-width: 94%;
+  /* sits 8px above the board (or over its top edge when there is no room) — see render.js */
+  top: max(4px, calc(var(--board-top, 0px) - 8px)); transform: translate(-50%, var(--toast-shift, -100%));
   background: #FFF4D6; border: 2px solid var(--outline); border-radius: 10px; box-shadow: var(--shadow);
   padding: 6px 10px; font-size: 12.5px; font-weight: 600; z-index: 5; animation: toastIn .25s ease;
 }
@@ -133,6 +135,9 @@ button:focus-visible { outline: 3px solid #3B82F6; outline-offset: 2px; }
 .sound-btn.off .wave { display: none; }
 .sound-btn.off .mute { display: inline; }
 .answer-key { margin-top: 0; background: #fff; border: 2px solid var(--outline); border-radius: 10px; padding: 8px 10px; }
+/* the solution is always in the box (fixed height); only its visibility toggles */
+.answer-key .answer-text { visibility: hidden; }
+.answer-key.revealed .answer-text { visibility: visible; }
 .answer-text {
   margin: 0 !important; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; font-weight: 700;
   line-height: 1.5; word-break: break-all; user-select: text; -webkit-user-select: text;
@@ -226,7 +231,7 @@ kbd { border: 1.5px solid var(--outline); border-radius: 4px; padding: 0 4px; ba
 @keyframes deadPulse { 0%, 100% { filter: none; } 50% { filter: drop-shadow(0 0 3px #E8463C) drop-shadow(0 0 1px #E8463C); } }
 @keyframes boardIn { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes boardFlash { 0% { filter: brightness(1); } 40% { filter: brightness(1.35); } 100% { filter: brightness(1); } }
-@keyframes toastIn { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes toastIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fadeIn { from { opacity: 0; } }
 @keyframes popIn { from { opacity: 0; transform: scale(.85); } }
 @keyframes crownIn { 0% { transform: translateY(-40px) scale(.3) rotate(-20deg); opacity: 0; } 100% { transform: none; opacity: 1; } }

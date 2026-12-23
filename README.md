@@ -44,7 +44,7 @@ Installing a PWA, and offline mode, need a **secure origin**: HTTPS or `localhos
 | UNDO / RESET (under the board) | Unlimited undo; reset asks for confirmation |
 | Speaker button (between UNDO and RESET) | Mute or unmute the music and sound effects |
 | Crowns (left) / "Stage N" (right), under the title | Crown count / opens the stage picker |
-| "Lihat Kunci Jawaban" (bottom of the screen) | Shows the verified solution of the current stage, for example `Stage 1 : uRluur…` (uppercase letters are pushes) |
+| "Lihat Kunci Jawaban" (bottom of the screen) | Reveals the verified solution of the current stage (e.g. `uRluurDrD…`, uppercase = push). The box is always shown; only its text toggles, so the board never moves |
 
 ## How crowns and progress are saved
 

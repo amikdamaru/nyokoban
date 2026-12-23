@@ -76,8 +76,7 @@ export class NyokobanApp {
       this.wasDeadlocked = game.deadlockedBoxes().length > 0;
       this.renderer.sync({ instant: true, deadBoxes: game.deadlockedBoxes() });
       this.renderer.animateEnter();
-      $('answerKey').hidden = true; // a new stage starts with its answer key hidden
-      $('showKeyBtn').textContent = 'Lihat Kunci Jawaban';
+      this.loadAnswerKey(); // filled now but kept hidden; revealing it never changes the layout
       this.updateHud();
       return true;
     } catch (e) {
@@ -194,20 +193,23 @@ export class NyokobanApp {
     b.setAttribute('aria-pressed', String(this.audio.enabled));
   }
 
-  /** Answer key for the stage being played (loaded on demand, hidden until requested). */
-  async toggleAnswerKey() {
-    const box = $('answerKey'), btn = $('showKeyBtn');
-    if (!box.hidden) { box.hidden = true; btn.textContent = 'Lihat Kunci Jawaban'; return; }
-    const { stage, level, tier } = this.current;
-    box.hidden = false;
-    btn.textContent = 'Sembunyikan Kunci Jawaban';
-    $('answerText').textContent = 'Memuat…';
-    try {
-      const moves = await this.lib.solution(tier.tier, level.id);
-      $('answerText').textContent = `Stage ${stage} : ${moves}`;
-    } catch {
-      $('answerText').textContent = `Stage ${stage} : kunci jawaban tidak tersedia.`;
-    }
+  /**
+   * Answer key of the stage being played. The box is always on screen with the solution
+   * already inside (so its height never changes); the button only toggles the text's visibility.
+   */
+  async loadAnswerKey() {
+    const { level, tier } = this.current;
+    $('answerKey').classList.remove('revealed');
+    $('showKeyBtn').textContent = 'Lihat Kunci Jawaban';
+    $('answerText').textContent = '';
+    let text;
+    try { text = await this.lib.solution(tier.tier, level.id); } catch { text = 'Kunci jawaban tidak tersedia.'; }
+    if (this.current.level.id === level.id) $('answerText').textContent = text;
+  }
+
+  toggleAnswerKey() {
+    const shown = $('answerKey').classList.toggle('revealed');
+    $('showKeyBtn').textContent = shown ? 'Sembunyikan Kunci Jawaban' : 'Lihat Kunci Jawaban';
   }
 
   updateCrowns(animate) {

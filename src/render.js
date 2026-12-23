@@ -82,6 +82,10 @@ export class BoardRenderer {
     this.canvas.style.height = H + 'px';
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.drawStatic();
+    // tell the arena where the board starts so the deadlock notice can sit just above it
+    const top = this.board.offsetTop;
+    this.arena.style.setProperty('--board-top', top + 'px');
+    this.arena.style.setProperty('--toast-shift', top >= 64 ? '-100%' : '0px');
     for (const el of [...this.boxEls, this.playerEl]) {
       el.style.width = cell + 'px';
       el.style.height = cell + 'px';

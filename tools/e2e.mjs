@@ -207,6 +207,8 @@ await t('deadlock warning appears for a provable deadlock and clears after undo'
   const K = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
   for (const d of seq) await press(K[d]);
   ok(await page.$eval('#deadlockToast', (e) => !e.hidden), 'toast hidden');
+  const tg = await app(() => { const t = document.getElementById('deadlockToast').getBoundingClientRect(), b = document.getElementById('board').getBoundingClientRect(), s = document.querySelector('.statusbar').getBoundingClientRect(); return { gap: b.top - t.bottom, belowHeader: t.top >= s.bottom - 1 }; });
+  ok(tg.belowHeader && (tg.gap >= 0 && tg.gap <= 16 || tg.gap < 0), 'deadlock notice placement ' + JSON.stringify(tg));
   ok((await app(() => document.querySelectorAll('.sprite.box.dead').length)) >= 1, 'no box highlighted');
   await page.screenshot({ path: path.join(SHOTS, 'mobile-deadlock.png') });
   await press('KeyZ');
@@ -249,23 +251,31 @@ await t('background music file is served and plays after a user gesture; sound t
   ok(await app(() => window.nyokoban.audio.enabled), 'unmute failed');
   while ((await state()).moves) await press('KeyZ');
 });
-await t('answer key: hidden until "Lihat Kunci Jawaban" is tapped, then shows "Stage N : <solution>"', async () => {
-  ok(await page.$eval('#answerKey', (e) => e.hidden), 'key visible before tapping');
-  ok(!(await page.$('#stageSelect #showKeyBtn')), 'answer key should live under the board, not in the modal');
-  ok((await page.$eval('#showKeyBtn', (e) => e.textContent)) === 'Lihat Kunci Jawaban');
-  await page.click('#showKeyBtn');
-  await page.waitForFunction(() => /^Stage \d+ : [udlrUDLR]+$/.test(document.getElementById('answerText').textContent), { timeout: 3000 });
-  const txt = await page.$eval('#answerText', (e) => e.textContent);
+await t('answer key: box always present, text hidden until tapped, shows the bare solution, arena never moves', async () => {
   const s = await state();
-  ok(txt === `Stage ${s.stage} : ${sols.get(s.key.split(':')[1])}`, txt);
-  const lay = await app(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth,
-    undoH: document.getElementById('undoBtn').getBoundingClientRect().height,
-    keyBorder: getComputedStyle(document.getElementById('answerKey')).borderTopWidth }));
-  ok(lay.sw <= lay.iw, 'answer key widens the page ' + JSON.stringify(lay));
-  ok(lay.undoH >= 30 && lay.keyBorder === '2px', 'buttons/answer box unstyled ' + JSON.stringify(lay));
+  const sol = sols.get(s.key.split(':')[1]);
+  await page.waitForFunction((x) => document.getElementById('answerText').textContent === x, { timeout: 3000 }, sol);
+  const geo = () => app(() => ({ vis: getComputedStyle(document.getElementById('answerText')).visibility,
+    boxShown: !document.getElementById('answerKey').hidden && document.getElementById('answerKey').offsetHeight > 0,
+    boxH: document.getElementById('answerKey').offsetHeight,
+    boardTop: document.getElementById('board').getBoundingClientRect().top, boardH: document.getElementById('board').offsetHeight,
+    sw: document.documentElement.scrollWidth, iw: innerWidth, btn: document.getElementById('showKeyBtn').textContent }));
+  const before = await geo();
+  ok(before.boxShown && before.vis === 'hidden' && before.btn === 'Lihat Kunci Jawaban', 'initial ' + JSON.stringify(before));
+  ok(!(await page.$('#stageSelect #showKeyBtn')), 'answer key should live under the board, not in the modal');
+  await page.click('#showKeyBtn'); await sleep(100);
+  const shown = await geo();
+  ok(shown.vis === 'visible' && shown.btn === 'Sembunyikan Kunci Jawaban', 'reveal ' + JSON.stringify(shown));
+  ok((await page.$eval('#answerText', (e) => e.textContent)) === sol, 'text must be the bare solution');
+  ok(shown.boxH === before.boxH && Math.abs(shown.boardTop - before.boardTop) < 1 && shown.boardH === before.boardH, 'layout moved ' + JSON.stringify({ before, shown }));
+  ok(shown.sw <= shown.iw, 'page widened');
+  ok((await app(() => document.getElementById('undoBtn').getBoundingClientRect().height)) >= 30, 'buttons unstyled');
   await page.screenshot({ path: path.join(SHOTS, 'mobile-answer-key.png') });
-  await page.click('#showKeyBtn'); ok(await page.$eval('#answerKey', (e) => e.hidden), 'hide failed');
+  await page.click('#showKeyBtn'); await sleep(100);
+  const hidden = await geo();
+  ok(hidden.vis === 'hidden' && hidden.boxShown && Math.abs(hidden.boardTop - before.boardTop) < 1, 'hide ' + JSON.stringify(hidden));
 });
+
 
 console.log('Touch input');
 
