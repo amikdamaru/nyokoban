@@ -141,8 +141,13 @@ button:focus-visible { outline: 3px solid #3B82F6; outline-offset: 2px; }
 /* the solution is always in the box (fixed height); only its visibility toggles */
 .answer-key .answer-text { visibility: hidden; }
 .answer-key.revealed .answer-text { visibility: visible; }
+/* guided key: the next instruction is bold, finished ones are faded, a wrong move turns it all red */
+.answer-text span.done { color: #A39A90; }
+.answer-text span.next { font-weight: 900; color: var(--ink); background: #FFE27A; border-radius: 3px; box-shadow: 0 0 0 1px #E9B93A; text-decoration: underline 2px; text-underline-offset: 3px; }
+.answer-key.wrong .answer-text { color: #C0392B; }
+.answer-key.wrong .answer-text span { color: inherit; font-weight: 400; text-decoration: none; }
 .answer-text {
-  margin: 0 !important; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; font-weight: 700;
+  margin: 0 !important; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; font-weight: 400;
   line-height: 1.5; word-break: break-all; user-select: text; -webkit-user-select: text;
 }
 .answer-legend { margin: 4px 0 0 !important; font-size: 11px; color: #7A7070; }

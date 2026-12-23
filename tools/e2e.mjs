@@ -255,30 +255,58 @@ await t('background music file is served and plays after a user gesture; sound t
   ok(await app(() => window.nyokoban.audio.enabled), 'unmute failed');
   while ((await state()).moves) await press('KeyZ');
 });
-await t('answer key: box always present, text hidden until tapped, shows the bare solution, arena never moves', async () => {
-  const s = await state();
-  const sol = sols.get(s.key.split(':')[1]);
+await t('answer key: confirm + reset before reveal, bold follows the player, wrong move turns red, layout never moves', async () => {
+  const s0 = await state();
+  const sol = sols.get(s0.key.split(':')[1]);
   await page.waitForFunction((x) => document.getElementById('answerText').textContent === x, { timeout: 3000 }, sol);
-  const geo = () => app(() => ({ vis: getComputedStyle(document.getElementById('answerText')).visibility,
-    boxShown: !document.getElementById('answerKey').hidden && document.getElementById('answerKey').offsetHeight > 0,
-    boxH: document.getElementById('answerKey').offsetHeight,
-    boardTop: document.getElementById('board').getBoundingClientRect().top, boardH: document.getElementById('board').offsetHeight,
-    sw: document.documentElement.scrollWidth, iw: innerWidth, btn: document.getElementById('showKeyBtn').textContent }));
-  const before = await geo();
-  ok(before.boxShown && before.vis === 'hidden' && before.btn === 'Lihat Kunci Jawaban', 'initial ' + JSON.stringify(before));
+  const K = { u: 'ArrowUp', d: 'ArrowDown', l: 'ArrowLeft', r: 'ArrowRight' };
+  const geo = () => app(() => { const box = document.getElementById('answerKey'), spans = [...document.getElementById('answerText').children];
+    return { vis: getComputedStyle(document.getElementById('answerText')).visibility, wrong: box.classList.contains('wrong'),
+      next: spans.findIndex((x) => x.classList.contains('next')), done: spans.filter((x) => x.classList.contains('done')).length,
+      boxH: box.offsetHeight, boardTop: document.getElementById('board').getBoundingClientRect().top, btn: document.getElementById('showKeyBtn').textContent,
+      sw: document.documentElement.scrollWidth, iw: innerWidth }; });
+  const g0 = await geo();
+  ok(g0.vis === 'hidden' && g0.btn === 'Lihat Kunci Jawaban', 'initial ' + JSON.stringify(g0));
   ok(!(await page.$('#stageSelect #showKeyBtn')), 'answer key should live under the board, not in the modal');
-  await page.click('#showKeyBtn'); await sleep(100);
-  const shown = await geo();
-  ok(shown.vis === 'visible' && shown.btn === 'Sembunyikan Kunci Jawaban', 'reveal ' + JSON.stringify(shown));
-  ok((await page.$eval('#answerText', (e) => e.textContent)) === sol, 'text must be the bare solution');
-  ok(shown.boxH === before.boxH && Math.abs(shown.boardTop - before.boardTop) < 1 && shown.boardH === before.boardH, 'layout moved ' + JSON.stringify({ before, shown }));
-  ok(shown.sw <= shown.iw, 'page widened');
-  ok((await app(() => document.getElementById('undoBtn').getBoundingClientRect().height)) >= 30, 'buttons unstyled');
+  // make some progress, then ask for the key: confirmation appears, cancel keeps everything
+  for (const k of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) { await press(k); if ((await state()).moves) break; }
+  ok((await state()).moves === 1, 'setup move');
+  await page.click('#showKeyBtn');
+  ok(await page.$eval('#confirmKey', (x) => !x.hidden), 'confirm dialog missing');
+  ok((await page.$eval('#confirmKey p', (x) => x.textContent)).includes('me-reset stage ini'), 'dialog text');
+  await page.click('#keyCancel'); await sleep(50);
+  ok((await state()).moves === 1 && (await geo()).vis === 'hidden', 'cancel must change nothing');
+  // confirm: stage resets and the key is revealed with the first letter bold
+  await page.click('#showKeyBtn'); await page.click('#keyConfirm'); await sleep(100);
+  let g = await geo();
+  ok((await state()).moves === 0, 'stage not reset'); ok(g.vis === 'visible' && g.next === 0 && g.done === 0 && !g.wrong, 'reveal ' + JSON.stringify(g));
+  ok((await page.$eval('#answerText', (x) => x.textContent)) === sol, 'text must be the bare solution');
+  ok(g.boxH === g0.boxH && Math.abs(g.boardTop - g0.boardTop) < 1, 'layout moved on reveal');
+  // follow three instructions: the bold letter advances
+  for (let i = 0; i < 3; i++) { await press(K[sol[i].toLowerCase()]); g = await geo(); ok(g.next === i + 1 && g.done === i + 1, `step ${i} ` + JSON.stringify(g)); }
   await page.screenshot({ path: path.join(SHOTS, 'mobile-answer-key.png') });
-  await page.click('#showKeyBtn'); await sleep(100);
-  const hidden = await geo();
-  ok(hidden.vis === 'hidden' && hidden.boxShown && Math.abs(hidden.boardTop - before.boardTop) < 1, 'hide ' + JSON.stringify(hidden));
+  // undo moves the highlight back
+  await press('KeyZ'); g = await geo(); ok(g.next === 2 && g.done === 2, 'undo ' + JSON.stringify(g));
+  // a move that differs from the instruction turns everything red, no bold
+  const want = sol[2].toLowerCase();
+  let deviated = false;
+  for (const d of ['u', 'd', 'l', 'r'].filter((x) => x !== want)) {
+    const m = (await state()).moves; await press(K[d]);
+    if ((await state()).moves > m) { deviated = true; break; }
+  }
+  ok(deviated, 'no deviating move possible');
+  g = await geo(); ok(g.wrong && g.next === -1, 'wrong state ' + JSON.stringify(g));
+  await page.screenshot({ path: path.join(SHOTS, 'mobile-answer-key-wrong.png') });
+  // stays red even after undo, until the key is closed and reopened
+  await press('KeyZ'); g = await geo(); ok(g.wrong && g.next === -1, 'should stay red after undo');
+  await page.click('#showKeyBtn'); g = await geo(); ok(g.vis === 'hidden' && (await page.$eval('#confirmKey', (x) => x.hidden)), 'hide must not ask');
+  await page.click('#showKeyBtn'); await page.click('#keyConfirm'); await sleep(100);
+  g = await geo(); ok(!g.wrong && g.next === 0 && (await state()).moves === 0, 'reopen should reset + clear red ' + JSON.stringify(g));
+  ok(g.boxH === g0.boxH && Math.abs(g.boardTop - g0.boardTop) < 1 && g.sw <= g.iw, 'layout moved');
+  ok((await app(() => document.getElementById('undoBtn').getBoundingClientRect().height)) >= 30, 'buttons unstyled');
+  await page.click('#showKeyBtn');
 });
+
 
 
 await t('status panel shows MOVES, TIER · KOTAK and a running timer (in that order)', async () => {

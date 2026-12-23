@@ -5,6 +5,7 @@ import { bindInput } from './input.js';
 import { ProgressStore } from './storage.js';
 import { LevelLibrary } from './levels.js';
 import { AudioManager } from './audio.js';
+import { DIRS } from './core/engine.js';
 
 const $ = (id) => document.getElementById(id);
 const PAGE = 100; // stages per page in the stage selector
@@ -103,6 +104,7 @@ export class NyokobanApp {
     if (r.boxId === -1) this.audio.move();
     else if (onTarget) this.audio.pushTarget();
     else this.audio.push();
+    this.trackKey('move', r.dir);
     this.afterChange(onTarget ? r.boxId : -1);
   }
 
@@ -112,6 +114,7 @@ export class NyokobanApp {
     if (!r) return;
     this.queued = null;
     this.audio.undo();
+    this.trackKey('undo');
     this.afterChange(-1);
   }
 
@@ -151,6 +154,7 @@ export class NyokobanApp {
     this.renderer.sync({ instant: true, deadBoxes: [] });
     this.renderer.animateFlash();
     this.updateHud();
+    this.trackKey('reset');
   }
 
   victory() {
@@ -233,18 +237,70 @@ export class NyokobanApp {
    */
   async loadAnswerKey() {
     const { level, tier } = this.current;
-    $('answerKey').classList.remove('revealed');
+    this.key = { moves: '', pos: 0, wrong: false };
+    $('answerKey').classList.remove('revealed', 'wrong');
     $('showKeyBtn').textContent = 'Lihat Kunci Jawaban';
     $('answerText').textContent = '';
-    let text;
-    try { text = await this.lib.solution(tier.tier, level.id); } catch { text = 'Kunci jawaban tidak tersedia.'; }
-    if (this.current.level.id === level.id) $('answerText').textContent = text;
+    let moves = null;
+    try { moves = await this.lib.solution(tier.tier, level.id); } catch { /* shown as unavailable */ }
+    if (this.current.level.id !== level.id) return;
+    if (!moves) { $('answerText').textContent = 'Kunci jawaban tidak tersedia.'; return; }
+    this.key.moves = moves;
+    // one span per instruction so the next one can be highlighted
+    const frag = document.createDocumentFragment();
+    for (const ch of moves) { const sp = document.createElement('span'); sp.textContent = ch; frag.appendChild(sp); }
+    $('answerText').appendChild(frag);
+    this.renderKeyProgress();
   }
 
+  /** Revealing the key resets the stage (after confirmation); hiding it needs no confirmation. */
   toggleAnswerKey() {
-    const shown = $('answerKey').classList.toggle('revealed');
-    $('showKeyBtn').textContent = shown ? 'Sembunyikan Kunci Jawaban' : 'Lihat Kunci Jawaban';
+    if ($('answerKey').classList.contains('revealed')) {
+      $('answerKey').classList.remove('revealed');
+      $('showKeyBtn').textContent = 'Lihat Kunci Jawaban';
+      return;
+    }
+    if (!this.game || this.loading || !this.key?.moves) return;
+    this.openOverlay($('confirmKey'));
+    $('keyCancel').focus();
   }
+
+  revealAnswerKey() {
+    this.closeOverlay($('confirmKey'));
+    this.doReset();
+    this.key.pos = 0;
+    this.key.wrong = false;
+    $('answerKey').classList.add('revealed');
+    $('showKeyBtn').textContent = 'Sembunyikan Kunci Jawaban';
+    this.renderKeyProgress();
+  }
+
+  /** Follow the player along the revealed key: called after every valid move / undo / reset. */
+  trackKey(kind, dir) {
+    const k = this.key;
+    if (!k || !k.moves || !$('answerKey').classList.contains('revealed') || k.wrong) return;
+    if (kind === 'move') {
+      const expected = k.moves[k.pos];
+      if (expected && expected.toLowerCase() === DIRS[dir].ch) k.pos++;
+      else k.wrong = true; // any deviation: everything turns red until the key is closed and reopened
+    } else if (kind === 'undo') {
+      k.pos = Math.max(0, k.pos - 1);
+    } else if (kind === 'reset') {
+      k.pos = 0;
+    }
+    this.renderKeyProgress();
+  }
+
+  renderKeyProgress() {
+    const k = this.key, box = $('answerKey');
+    if (!k || !k.moves) return;
+    box.classList.toggle('wrong', k.wrong);
+    const spans = $('answerText').children;
+    for (let i = 0; i < spans.length; i++) {
+      spans[i].className = k.wrong ? '' : i < k.pos ? 'done' : i === k.pos ? 'next' : '';
+    }
+  }
+
 
   updateCrowns(animate) {
     $('crownCount').textContent = this.store.crowns;
@@ -326,6 +382,8 @@ export class NyokobanApp {
     $('undoBtn').addEventListener('click', () => this.undo());
     $('resetBtn').addEventListener('click', () => this.askReset());
     $('resetCancel').addEventListener('click', () => this.closeOverlay($('confirmReset')));
+    $('keyCancel').addEventListener('click', () => this.closeOverlay($('confirmKey')));
+    $('keyConfirm').addEventListener('click', () => this.revealAnswerKey());
     $('resetConfirm').addEventListener('click', () => this.doReset());
     $('stageBtn').addEventListener('click', () => this.current && this.openStageSelect());
     $('stageClose').addEventListener('click', () => this.closeOverlay($('stageSelect')));
@@ -348,12 +406,12 @@ export class NyokobanApp {
     $('crownChip').addEventListener('click', () => this.openOverlay($('about')));
     $('aboutClose').addEventListener('click', () => this.closeOverlay($('about')));
     // close dismissible overlays by tapping the backdrop or pressing Escape
-    for (const id of ['stageSelect', 'about', 'confirmReset']) {
+    for (const id of ['stageSelect', 'about', 'confirmReset', 'confirmKey']) {
       $(id).addEventListener('click', (e) => { if (e.target === $(id)) this.closeOverlay($(id)); });
     }
     window.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
-      for (const id of ['confirmReset', 'stageSelect', 'about']) if (!$(id).hidden) { this.closeOverlay($(id)); return; }
+      for (const id of ['confirmKey', 'confirmReset', 'stageSelect', 'about']) if (!$(id).hidden) { this.closeOverlay($(id)); return; }
     });
   }
 }
