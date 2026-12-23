@@ -34,7 +34,7 @@ button:focus-visible { outline: 3px solid #3B82F6; outline-offset: 2px; }
 .app {
   height: 100vh; height: 100dvh;
   max-width: 640px; margin: 0 auto;
-  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
   gap: 8px;
   padding: max(8px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
 }
@@ -108,14 +108,17 @@ button:focus-visible { outline: 3px solid #3B82F6; outline-offset: 2px; }
 .sprite.player.bump > i { animation: none; }
 .no-anim .sprite, .no-anim .sprite > i { transition: none !important; }
 
-.toast {
-  position: absolute; left: 50%; width: max-content; max-width: 94%;
-  /* sits 8px above the board (or over its top edge when there is no room) — see render.js */
-  top: max(4px, calc(var(--board-top, 0px) - 8px)); transform: translate(-50%, var(--toast-shift, -100%));
-  background: #FFF4D6; border: 2px solid var(--outline); border-radius: 10px; box-shadow: var(--shadow);
-  padding: 6px 10px; font-size: 12.5px; font-weight: 600; z-index: 5; animation: toastIn .25s ease;
+.status-panel {
+  margin: 0 6px; height: 36px; border: 2px solid var(--outline); border-radius: 10px; background: #fff;
+  display: grid; place-items: center; padding: 0 8px; font-size: 12.5px; font-weight: 700; letter-spacing: .04em; overflow: hidden;
 }
-.toast b { color: #C0392B; }
+.status-info { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.status-info b { font-weight: 900; font-variant-numeric: tabular-nums; }
+.status-info .sep { width: 1.5px; height: 16px; background: #CFC7BC; }
+.status-panel.dead { background: #FFF4D6; border-color: #C0392B; animation: deadIn .25s ease; }
+.status-panel.dead .status-info { display: none; }
+.status-warn { color: #8A2A1F; font-size: 12px; text-align: center; white-space: nowrap; }
+.status-warn b { color: #C0392B; }
 .loading { position: absolute; font-weight: 800; color: #7A7070; letter-spacing: .05em; }
 
 /* ---------- under-board buttons ---------- */
@@ -231,7 +234,7 @@ kbd { border: 1.5px solid var(--outline); border-radius: 4px; padding: 0 4px; ba
 @keyframes deadPulse { 0%, 100% { filter: none; } 50% { filter: drop-shadow(0 0 3px #E8463C) drop-shadow(0 0 1px #E8463C); } }
 @keyframes boardIn { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes boardFlash { 0% { filter: brightness(1); } 40% { filter: brightness(1.35); } 100% { filter: brightness(1); } }
-@keyframes toastIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes deadIn { from { transform: scale(.97); opacity: .4; } to { transform: none; opacity: 1; } }
 @keyframes fadeIn { from { opacity: 0; } }
 @keyframes popIn { from { opacity: 0; transform: scale(.85); } }
 @keyframes crownIn { 0% { transform: translateY(-40px) scale(.3) rotate(-20deg); opacity: 0; } 100% { transform: none; opacity: 1; } }

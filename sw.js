@@ -2,7 +2,7 @@
 // Precaches the whole game (shell, code, assets, all 4200 levels) for offline play.
 // The cache name contains a content hash: any change produces a new worker and cache,
 // old caches are deleted on activate, so an outdated version is never kept around.
-const VERSION = '97bc511f56';
+const VERSION = '70937f33dd';
 const CACHE = 'nyokoban-' + VERSION;
 const PRECACHE = [
   "./",

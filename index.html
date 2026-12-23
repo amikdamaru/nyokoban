@@ -33,14 +33,23 @@
         <button class="stage-btn" id="stageBtn" type="button" aria-label="Select stage">Stage <b id="stageNum">–</b></button>
     </div>
 
+    <!-- Status panel: moves · tier & crates · timer; turns into the deadlock warning -->
+    <section class="status-panel" id="statusPanel" aria-live="polite">
+      <div class="status-info" id="statusInfo">
+        <span>MOVES <b id="moveCount">0</b></span>
+        <span class="sep" aria-hidden="true"></span>
+        <span>TIER <b id="tierNum">–</b> · <b id="crateCount">–</b> KOTAK</span>
+        <span class="sep" aria-hidden="true"></span>
+        <span class="timer">⏱ <b id="timer">00:00</b></span>
+      </div>
+      <div class="status-warn" id="deadlockToast" hidden>⚠ <b>DEADLOCK!</b> Kotak tak bisa ke target — UNDO / RESET</div>
+    </section>
+
     <!-- Arena -->
     <main class="arena" id="arena" aria-label="Game board — swipe to drive">
       <div class="board" id="board">
         <canvas id="staticLayer"></canvas>
         <div class="sprites" id="sprites"></div>
-      </div>
-      <div class="toast" id="deadlockToast" hidden>
-        <b>Deadlock!</b> A crate can no longer reach a target. Use Undo or Reset.
       </div>
       <div class="loading" id="loading">Loading warehouse…</div>
     </main>

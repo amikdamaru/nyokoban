@@ -207,12 +207,16 @@ await t('deadlock warning appears for a provable deadlock and clears after undo'
   const K = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
   for (const d of seq) await press(K[d]);
   ok(await page.$eval('#deadlockToast', (e) => !e.hidden), 'toast hidden');
-  const tg = await app(() => { const t = document.getElementById('deadlockToast').getBoundingClientRect(), b = document.getElementById('board').getBoundingClientRect(), s = document.querySelector('.statusbar').getBoundingClientRect(); return { gap: b.top - t.bottom, belowHeader: t.top >= s.bottom - 1 }; });
-  ok(tg.belowHeader && (tg.gap >= 0 && tg.gap <= 16 || tg.gap < 0), 'deadlock notice placement ' + JSON.stringify(tg));
+  const tg = await app(() => ({ dead: document.getElementById('statusPanel').classList.contains('dead'),
+    infoHidden: getComputedStyle(document.getElementById('statusInfo')).display === 'none',
+    h: document.getElementById('statusPanel').offsetHeight, boardTop: document.getElementById('board').getBoundingClientRect().top }));
+  ok(tg.dead && tg.infoHidden, 'status panel did not switch to the deadlock warning ' + JSON.stringify(tg));
   ok((await app(() => document.querySelectorAll('.sprite.box.dead').length)) >= 1, 'no box highlighted');
   await page.screenshot({ path: path.join(SHOTS, 'mobile-deadlock.png') });
   await press('KeyZ');
   ok(await page.$eval('#deadlockToast', (e) => e.hidden), 'toast should clear after undo');
+  const ng = await app(() => ({ dead: document.getElementById('statusPanel').classList.contains('dead'), h: document.getElementById('statusPanel').offsetHeight, boardTop: document.getElementById('board').getBoundingClientRect().top }));
+  ok(!ng.dead && ng.h === tg.h && Math.abs(ng.boardTop - tg.boardTop) < 1, 'layout moved between normal and deadlock ' + JSON.stringify({ tg, ng }));
   while ((await state()).moves) await press('KeyZ');
 });
 
@@ -276,6 +280,20 @@ await t('answer key: box always present, text hidden until tapped, shows the bar
   ok(hidden.vis === 'hidden' && hidden.boxShown && Math.abs(hidden.boardTop - before.boardTop) < 1, 'hide ' + JSON.stringify(hidden));
 });
 
+
+await t('status panel shows MOVES, TIER · KOTAK and a running timer (in that order)', async () => {
+  await app(() => window.nyokoban.loadStage(1)); await idle();
+  const txt = () => app(() => document.getElementById('statusInfo').textContent.replace(/\s+/g, ' ').trim());
+  const t0 = await txt();
+  ok(/^MOVES 0 TIER 1 · 5 KOTAK ⏱ 00:0\d$/.test(t0), t0);
+  for (const k of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) { await press(k); if ((await state()).moves) break; }
+  ok((await txt()).startsWith('MOVES 1 '), await txt());
+  await sleep(2300);
+  const secs = await app(() => document.getElementById('timer').textContent);
+  ok(secs >= '00:02', 'timer not running: ' + secs);
+  await page.click('#resetBtn'); await page.click('#resetConfirm'); await sleep(100);
+  ok((await txt()).startsWith('MOVES 0 ') && (await app(() => document.getElementById('timer').textContent)) === '00:00', 'reset did not clear moves/timer ' + await txt());
+});
 
 console.log('Touch input');
 

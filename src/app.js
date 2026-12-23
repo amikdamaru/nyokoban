@@ -24,6 +24,9 @@ export class NyokobanApp {
     this.sel = { tier: 1, page: 0 };
     this.audio = new AudioManager();
     this.wasDeadlocked = false; // play the deadlock sound only when a deadlock first appears
+    this.clock = { elapsed: 0, since: 0, running: false }; // stage timer (ms)
+    setInterval(() => this.renderTimer(), 500);
+    document.addEventListener('visibilitychange', () => (document.hidden ? this.pauseTimer() : this.resumeTimer()));
   }
 
   get moveMs() { return this.reducedMotion.matches ? 0 : 120; }
@@ -77,6 +80,7 @@ export class NyokobanApp {
       this.renderer.sync({ instant: true, deadBoxes: game.deadlockedBoxes() });
       this.renderer.animateEnter();
       this.loadAnswerKey(); // filled now but kept hidden; revealing it never changes the layout
+      this.restartTimer();
       this.updateHud();
       return true;
     } catch (e) {
@@ -135,6 +139,7 @@ export class NyokobanApp {
   }
 
   doReset() {
+    this.restartTimer();
     this.closeOverlay($('confirmReset'));
     this.game.reset();
     this.won = false;
@@ -151,6 +156,7 @@ export class NyokobanApp {
   victory() {
     if (this.won) return; // processed exactly once
     this.won = true;
+    this.pauseTimer(); // the clock stops at the winning move
     const { stage, level } = this.current;
     const res = this.store.complete(stage, level.key);
     this.audio.win();
@@ -183,7 +189,35 @@ export class NyokobanApp {
     $('stageNum').textContent = c.stage;
     $('stageBtn').classList.toggle('done', this.store.isCompleted(c.level.key));
     $('undoBtn').disabled = g.moves === 0;
-    $('deadlockToast').hidden = !(dead.length && !this.won);
+    $('moveCount').textContent = g.moves;
+    $('tierNum').textContent = c.tier.tier;
+    $('crateCount').textContent = g.boxes.length;
+    const isDead = dead.length > 0 && !this.won;
+    $('deadlockToast').hidden = !isDead;
+    $('statusPanel').classList.toggle('dead', isDead);
+  }
+
+  // ------------------------------------------------------------------ stage timer
+  restartTimer() { this.clock = { elapsed: 0, since: performance.now(), running: !document.hidden }; this.renderTimer(); }
+  pauseTimer() {
+    if (!this.clock.running) return;
+    this.clock.elapsed += performance.now() - this.clock.since;
+    this.clock.running = false;
+    this.renderTimer();
+  }
+  resumeTimer() {
+    if (this.clock.running || this.won || !this.game) return;
+    this.clock.since = performance.now();
+    this.clock.running = true;
+  }
+  timerMs() { return this.clock.elapsed + (this.clock.running ? performance.now() - this.clock.since : 0); }
+  renderTimer() {
+    const s = Math.floor(this.timerMs() / 1000);
+    const txt = s >= 3600
+      ? `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
+      : `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    const el = document.getElementById('timer');
+    if (el && el.textContent !== txt) el.textContent = txt;
   }
 
   updateSoundBtn() {
