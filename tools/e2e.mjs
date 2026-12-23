@@ -304,7 +304,12 @@ await t('answer key: confirm + reset before reveal, bold follows the player, wro
   g = await geo(); ok(!g.wrong && g.next === 0 && (await state()).moves === 0, 'reopen should reset + clear red ' + JSON.stringify(g));
   ok(g.boxH === g0.boxH && Math.abs(g.boardTop - g0.boardTop) < 1 && g.sw <= g.iw, 'layout moved');
   ok((await app(() => document.getElementById('undoBtn').getBoundingClientRect().height)) >= 30, 'buttons unstyled');
-  await page.click('#showKeyBtn');
+  // RESET always returns to the initial state, answer key hidden
+  await press(K[sol[0].toLowerCase()]);
+  await page.click('#resetBtn'); await page.click('#resetConfirm'); await sleep(100);
+  g = await geo();
+  ok(g.vis === 'hidden' && g.btn === 'Lihat Kunci Jawaban' && (await state()).moves === 0, 'reset should hide the key ' + JSON.stringify(g));
+  ok(g.boxH === g0.boxH && Math.abs(g.boardTop - g0.boardTop) < 1, 'layout moved on reset');
 });
 
 

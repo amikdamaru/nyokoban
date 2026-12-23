@@ -154,7 +154,7 @@ export class NyokobanApp {
     this.renderer.sync({ instant: true, deadBoxes: [] });
     this.renderer.animateFlash();
     this.updateHud();
-    this.trackKey('reset');
+    this.hideAnswerKey(); // a reset always returns to the initial state: answer key hidden
   }
 
   victory() {
@@ -253,13 +253,16 @@ export class NyokobanApp {
     this.renderKeyProgress();
   }
 
+  hideAnswerKey() {
+    if (this.key) { this.key.pos = 0; this.key.wrong = false; }
+    $('answerKey').classList.remove('revealed');
+    $('showKeyBtn').textContent = 'Lihat Kunci Jawaban';
+    this.renderKeyProgress();
+  }
+
   /** Revealing the key resets the stage (after confirmation); hiding it needs no confirmation. */
   toggleAnswerKey() {
-    if ($('answerKey').classList.contains('revealed')) {
-      $('answerKey').classList.remove('revealed');
-      $('showKeyBtn').textContent = 'Lihat Kunci Jawaban';
-      return;
-    }
+    if ($('answerKey').classList.contains('revealed')) { this.hideAnswerKey(); return; }
     if (!this.game || this.loading || !this.key?.moves) return;
     this.openOverlay($('confirmKey'));
     $('keyCancel').focus();
@@ -285,8 +288,6 @@ export class NyokobanApp {
       else k.wrong = true; // any deviation: everything turns red until the key is closed and reopened
     } else if (kind === 'undo') {
       k.pos = Math.max(0, k.pos - 1);
-    } else if (kind === 'reset') {
-      k.pos = 0;
     }
     this.renderKeyProgress();
   }

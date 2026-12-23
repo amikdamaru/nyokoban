@@ -45,7 +45,7 @@ Installing a PWA, and offline mode, need a **secure origin**: HTTPS or `localhos
 | Speaker button (between UNDO and RESET) | Mute or unmute the music and sound effects |
 | Crowns (left) / "Stage N" (right), under the title | Crown count / opens the stage picker |
 | Status panel (above the board) | `MOVES` · `TIER n · k KOTAK` · `⏱ mm:ss`. The timer starts when the stage opens, restarts on reset, stops at victory and pauses while the app is hidden. On a deadlock the panel turns into the warning, so the layout never moves |
-| "Lihat Kunci Jawaban" (bottom of the screen) | Asks for confirmation, then resets the stage and reveals the verified solution. The next instruction is highlighted in bold and moves along as you follow it; undo moves it back; any deviating move turns the whole key red until you close and reopen it. The box is always shown, so the board never moves |
+| "Lihat Kunci Jawaban" (bottom of the screen) | Asks for confirmation, then resets the stage and reveals the verified solution. The next instruction is highlighted in bold and moves along as you follow it; undo moves it back; RESET hides the key again; any deviating move turns the whole key red until you close and reopen it. The box is always shown, so the board never moves |
 
 ## How crowns and progress are saved
 
