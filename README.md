@@ -121,7 +121,7 @@ src/
   main.js                bootstrap + SW registration
   app.js                 controller: stages, victory, crowns, HUD, dialogs
   render.js              canvas static layer + animated DOM sprites
-  input.js               keyboard, swipe, D-pad
+  input.js               keyboard + swipe
   storage.js             localStorage progress (versioned, sanitised)
   levels.js              local level loader
   version.js             generated build id
