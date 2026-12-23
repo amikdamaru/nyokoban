@@ -35,7 +35,7 @@ button:focus-visible { outline: 3px solid #3B82F6; outline-offset: 2px; }
 .app {
   height: 100vh; height: 100dvh;
   max-width: 640px; margin: 0 auto;
-  display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto;
   gap: 8px;
   padding: max(8px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
 }
@@ -69,7 +69,7 @@ button:focus-visible { outline: 3px solid #3B82F6; outline-offset: 2px; }
   width: 40px; height: 40px; border-radius: 12px; border: 2.5px solid var(--outline);
   background: var(--metal); box-shadow: var(--shadow); font-weight: 900; font-size: 18px; flex: none;
 }
-.icon-btn:active, .nav-btn:active, .action-btn:active, .crown-chip:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--outline); }
+.icon-btn:active, .nav-btn:active, .crown-chip:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--outline); }
 
 .stage-btn {
   height: 40px; padding: 0 14px; border: 2.5px solid var(--outline); border-radius: 12px;
@@ -81,7 +81,7 @@ button:focus-visible { outline: 3px solid #3B82F6; outline-offset: 2px; }
 
 /* ---------- arena ---------- */
 .arena {
-  position: relative; min-height: 0; display: flex; align-items: center; justify-content: center;
+  position: relative; min-height: 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px;
   touch-action: none; /* swipe gestures, no page scroll */
 }
 .board {
@@ -111,7 +111,7 @@ button:focus-visible { outline: 3px solid #3B82F6; outline-offset: 2px; }
 .no-anim .sprite, .no-anim .sprite > i { transition: none !important; }
 
 .toast {
-  position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); width: max-content; max-width: 94%;
+  position: absolute; left: 50%; top: 4px; transform: translateX(-50%); width: max-content; max-width: 94%;
   background: #FFF4D6; border: 2px solid var(--outline); border-radius: 10px; box-shadow: var(--shadow);
   padding: 6px 10px; font-size: 12.5px; font-weight: 600; z-index: 5; animation: toastIn .25s ease;
 }
@@ -119,14 +119,14 @@ button:focus-visible { outline: 3px solid #3B82F6; outline-offset: 2px; }
 .loading { position: absolute; font-weight: 800; color: #7A7070; letter-spacing: .05em; }
 
 /* ---------- controls ---------- */
-.controls { padding-top: 4px; display: flex; align-items: center; justify-content: center; gap: clamp(10px, 4vw, 28px); }
-.action-btn {
-  width: calc(var(--dpad) * 1.25); height: calc(var(--dpad) * 1.25); border-radius: 18px;
-  border: 2.5px solid var(--outline); background: #fff; box-shadow: var(--shadow);
-  display: grid; place-items: center; align-content: center; gap: 2px; font-weight: 800; font-size: 12px;
+.controls { padding-top: 10px; display: flex; align-items: center; justify-content: center; gap: clamp(10px, 4vw, 28px); }
+.board-actions { justify-self: center; width: 100%; display: flex; justify-content: space-between; gap: 12px; margin-top: -2px; }
+.text-btn {
+  min-width: 96px; height: 32px; padding: 0 14px; border-radius: 8px; background: #fff;
+  border: 2px solid var(--outline); font-weight: 800; font-size: 13px; letter-spacing: .1em;
 }
-.action-btn svg { width: 26px; height: 26px; fill: none; stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.action-btn.reset { background: #FBE3DF; }
+.text-btn.reset { color: #C0392B; border-color: #C0392B; background: #FFF5F3; }
+.text-btn:active { transform: translateY(1px); background: var(--bg-2); }
 .dpad {
   display: grid; grid-template: repeat(3, var(--dpad)) / repeat(3, var(--dpad)); gap: 0;
   grid-template-areas: ". up ." "left hub right" ". down .";

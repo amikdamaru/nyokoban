@@ -45,12 +45,14 @@
       <div class="loading" id="loading">Loading warehouse…</div>
     </main>
 
-    <!-- D-pad, Undo, Reset -->
+    <!-- Undo / Reset: small text buttons right under the board, away from the D-pad -->
+    <div class="board-actions" id="boardActions">
+      <button class="text-btn undo" id="undoBtn" type="button" aria-label="Undo (Z)">UNDO</button>
+      <button class="text-btn reset" id="resetBtn" type="button" aria-label="Reset stage">RESET</button>
+    </div>
+
+    <!-- D-pad -->
     <section class="controls">
-      <button class="action-btn undo" id="undoBtn" type="button" aria-label="Undo (Z)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
-        <span>Undo</span>
-      </button>
       <div class="dpad" id="dpad" role="group" aria-label="Direction pad">
         <button type="button" class="dpad-btn up" data-dir="up" aria-label="Up"><i></i></button>
         <button type="button" class="dpad-btn left" data-dir="left" aria-label="Left"><i></i></button>
@@ -58,10 +60,6 @@
         <button type="button" class="dpad-btn right" data-dir="right" aria-label="Right"><i></i></button>
         <button type="button" class="dpad-btn down" data-dir="down" aria-label="Down"><i></i></button>
       </div>
-      <button class="action-btn reset" id="resetBtn" type="button" aria-label="Reset stage">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
-        <span>Reset</span>
-      </button>
     </section>
 
   </div>

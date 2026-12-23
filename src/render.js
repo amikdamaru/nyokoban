@@ -73,6 +73,8 @@ export class BoardRenderer {
     const W = cols * cell, H = rows * cell;
     this.board.style.width = W + 'px';
     this.board.style.height = H + 'px';
+    const actions = document.getElementById('boardActions');
+    if (actions) actions.style.width = W + 'px'; // align Undo/Reset with the board edges
     const dpr = Math.min(3, window.devicePixelRatio || 1);
     this.canvas.width = Math.round(W * dpr);
     this.canvas.height = Math.round(H * dpr);
